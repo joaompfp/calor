@@ -1,8 +1,8 @@
 // Pagina de metodo. A estrutura e a prosa fixa estao no HTML; os numeros
 // sao escritos aqui a partir do modelo e do estado da calculadora.
 
-import { compute, flatLoss, COOL } from './model.js?v=7bc8ee2bc1';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=7bc8ee2bc1';
+import { compute, flatLoss, COOL } from './model.js?v=a9ae1d4d84';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=a9ae1d4d84';
 
 const { state, sys } = parseState();
 const r = compute(state);

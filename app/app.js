@@ -1,6 +1,6 @@
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=7bc8ee2bc1';
-import { EL } from './house-geo.js?v=7bc8ee2bc1';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor } from './shared.js?v=7bc8ee2bc1';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=a9ae1d4d84';
+import { EL } from './house-geo.js?v=a9ae1d4d84';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor } from './shared.js?v=a9ae1d4d84';
 
 /* ---------- estado ---------- */
 const parsed = parseState();

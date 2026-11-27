@@ -189,8 +189,8 @@ HTML = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Como se calcula · Quanto custa aquecer uma casa</title>
-<meta name="description" content="As equações, as grandezas, a casa de partida e as fontes do modelo de perdas e custo de aquecimento. Com o volume de controlo e os limites do cálculo.">
+<title>Como se calcula · Aquecer e arrefecer uma casa</title>
+<meta name="description" content="As equações, as grandezas, a casa de partida e as fontes do modelo de perdas, aquecimento e arrefecimento. Com o volume de controlo e os limites do cálculo.">
 <link rel="canonical" href="https://joao.date/calor/metodo/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

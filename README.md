@@ -4,6 +4,10 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
+![Página 1, calculadora no caso base](placa10.png)
+
+![Ficha técnica com equações e volume de controlo](ficha.png)
+
 ## O que a página responde
 
 A casa de partida é um T3 de 80 m² úteis num piso, construção anterior a 1990, 2,5 ocupantes, sem isolamento, com vidro simples. É o escalão de área mais frequente do parque (80-99 m², 19,6% dos alojamentos, INE Censos 2021) e o tipo de construção da maioria dos edifícios.
