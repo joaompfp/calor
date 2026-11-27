@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investimento · Quanto custa melhorar a casa</title>
+<meta name="description" content="Cinco obras de reabilitação térmica, do vedante ao ETICS, mais a bomba de calor: custo, calor poupado por época, anos de retorno e total em 25 anos, para a casa que escolheres na calculadora.">
+<link rel="canonical" href="https://joao.date/calor/investimento/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/calor/style.css?v=7bc8ee2bc1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav container">
+    <a href="/" class="brand">joao.date</a>
+    <ul class="nav-links">
+      <li><a href="/textos/">Textos</a></li>
+      <li><a href="/projectos/">Projectos</a></li>
+      <li><a href="/calor/" class="active" aria-current="page">calor</a></li>
+    </ul>
+  </nav>
+</header>
+
+<nav class="subnav" aria-label="Calculadora do calor">
+  <div class="wrap subnav-in">
+    <a href="/calor/" data-carry>Calculadora</a>
+    <a href="/calor/metodo/" data-carry>Método</a>
+    <a href="/calor/investimento/" class="on" aria-current="page">Investimento</a>
+  </div>
+</nav>
+
+<main id="main">
+<div class="wrap">
+  <article class="doc wide">
+
+    <p class="eyebrow">Investimento</p>
+    <h1 id="invH1">Quanto custa melhorar a casa para ter 20 °C no Inverno</h1>
+    <p class="deck" id="invDeck">Cinco obras na envolvente e uma bomba de calor, com o custo do calor poupado e o total em 25 anos.</p>
+
+    <div class="cfg" id="cfg" hidden>
+      <span class="cfg-k">Segue a calculadora</span>
+      <b data-cfg></b>
+      <a href="/calor/">mudar</a>
+    </div>
+
+    <section id="invCool" hidden>
+      <h2><span>01</span> Obras de Verão</h2>
+      <p>No Verão a ordem muda. O que manda é o sol que entra pelos vidros e o telhado ao sol; as paredes contam pouco, porque a diferença de temperatura com a rua é de dois ou três graus. Três obras, aplicadas uma a seguir à outra, com o mesmo método de custo por MWh poupado.</p>
+      <div class="tblwrap"><table class="tbl"><tr><th>Obra</th><th class="r">Custo</th><th class="r">kWh poupados</th><th class="r">€/MWh</th><th class="r">Anos a pagar</th></tr><tbody id="coolRows"></tbody></table></div>
+      <p id="coolLead"></p>
+      <p class="small">Os preços são de mercado em 2026: 70 €/m² de toldo ou estore exterior, 44 €/m² de telhado isolado, 450 €/m² de vão substituído. A vida útil é de 10, 25 e 30 anos.</p>
+    </section>
+
+    <section id="invSec1">
+      <h2><span>01</span> Custo do calor poupado</h2>
+      <p>Uma obra poupa calor, e esse calor tem um custo de produção: o dinheiro da obra dividido pelos kWh que ela evita até ao fim da vida útil. Se esse custo ficar abaixo do preço do calor que se compra, a medida paga-se sozinha.</p>
+      <p id="p01">O preço do calor depende do que está do lado de dentro.</p>
+    </section>
+
+    <section id="invSec2">
+      <h2><span>02</span> Obras na envolvente</h2>
+      <p class="small" id="tabsLead">Clica numa obra para ver a conta dela nesta casa.</p>
+      <div class="tabs" role="tablist" aria-label="Obras na envolvente" id="tabs"></div>
+      <div class="tpanel" id="tpanel" role="tabpanel" tabindex="0"></div>
+
+      <div class="chart">
+        <div class="mhead">
+          <span>Medida, custo e vida útil</span>
+          <span class="mhead-bar" id="mheadBar"></span>
+          <span class="r unit">€/MWh</span>
+          <span class="r">Anos a pagar</span>
+        </div>
+        <div id="measRows"></div>
+        <div class="maxis">
+          <span></span>
+          <span class="maxis-bar" id="measAxis"></span>
+          <span></span><span></span>
+        </div>
+      </div>
+      <p class="small" id="measNote"></p>
+      <p class="small" id="priceSource"></p>
+
+      <div class="hpblock">
+        <p class="hpk">A sexta medida, a bomba de calor</p>
+        <p id="hpBlockText"></p>
+        <div class="hpfigs" id="hpBlockFigs"></div>
+      </div>
+    </section>
+
+    <section id="invSec3">
+      <h2><span>03</span> Custo total em 25 anos</h2>
+      <p>O que se paga em 25 anos: a obra, as substituições no fim da vida útil de cada equipamento e a energia de todos os anos. A linha de cima é não fazer nada e continuar a pagar radiadores.</p>
+      <div class="chart">
+        <div class="phead">
+          <span>Pacote</span>
+          <span class="pleg"><i class="cap"></i> obra, com substituições <i class="op"></i> energia</span>
+          <span class="r">Total a 25 anos</span>
+        </div>
+        <div id="pacRows"></div>
+      </div>
+      <p id="p03a"></p>
+      <p id="p03b"></p>
+      <p class="small" id="p03c"></p>
+    </section>
+
+    <section>
+      <h2><span>04</span> Ajudas</h2>
+      <p>O Vale Eficiência II reabriu a 23 de Novembro de 2026 com 1 300 € mais IVA, até 1 599 €. Paga uma só tipologia por beneficiário, entre janelas, equipamentos de aquecimento e isolamentos, e só a quem já tinha candidatura elegível na segunda fase. O prazo para manifestar interesse termina a 25 de Janeiro de 2027.</p>
+      <p>Para quem está de fora, o apoio não cobre nada: a decisão faz-se com os preços de cima.</p>
+    </section>
+
+    <section id="invSec5">
+      <h2><span>05</span> O que não conta</h2>
+      <ul>
+        <li><b>Preços de tabela, não orçamentos.</b> Variam com a região, o estado da fachada, o acesso e o número de frentes. Uma fachada pequena custa mais por m² do que uma grande.</li>
+        <li><b>Sem desconto financeiro.</b> <span id="npvNote">A 3% real, os pacotes ficam mais baratos do que a soma simples.</span></li>
+        <li><b>Só Inverno.</b> O isolamento também trava o calor no Verão. Essa parte do conforto não está contada em euros.</li>
+        <li><b>Sem o custo da obra.</b> Não entram andaimes partilhados com outras reparações, interrupção da casa nem valorização do imóvel.</li>
+        <li><b>A ventilação não se paga pela energia.</b> Depois de fechar as frinchas, a VMC é o que mantém o ar são; <span data-v="vmcSave">a poupança de energia</span> é um efeito secundário.</li>
+        <li><b>Os números são desta casa.</b> Num apartamento de piso intermédio, sem telhado nem chão expostos, o telhado e o pavimento saem da lista e as contas mudam.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span>06</span> Fontes</h2>
+      <ol class="refs">
+        <li>EnergyEase, <i>Capoto (ETICS): 70 a 100 €/m² com IVA, andaimes e pintura</i> (Out. 2026). <a href="https://www.energyease.pt/info/capoto-etics" rel="noopener">energyease.pt</a></li>
+        <li>Documento europeu de avaliação (EAD) para sistemas ETICS: 25 anos de vida útil. <a href="https://www.eota.eu" rel="noopener">eota.eu</a></li>
+        <li>Zaask, <i>Isolamento térmico de telhado: 25 a 50 €/m²</i> (2026). <a href="https://www.zaask.pt/quanto-custa/isolamento-termico-telhado" rel="noopener">zaask.pt</a></li>
+        <li>Aluqual, <i>Substituir janelas: janela de PVC com vidro duplo, 300 a 700 €</i> (2026). <a href="https://aluqual.com/guias/quanto-custa-substituir-janelas" rel="noopener">aluqual.com</a></li>
+        <li>Bomba de Calor PT, <i>Preço de instalação em Portugal: 800 a 6 000 €</i> (2026). <a href="https://bombadecalor.pt/bomba-de-calor-preco" rel="noopener">bombadecalor.pt</a></li>
+        <li>Daikin, <i>Custos e poupanças da bomba de calor ar-água</i>: 8 500 a 15 000 € instalada. <a href="https://www.daikin.pt/pt_pt/particular/inspiration/articles/custos-de-uma-bomba-de-calor-ar-agua.html" rel="noopener">daikin.pt</a></li>
+        <li>EDP, <i>Requisitos técnicos de uma bomba de calor</i>: vida útil acima de 15 anos. <a href="https://www.edp.pt/particulares/apoio-cliente/perguntas-frequentes/pt/equipamentos/bomba-de-calor/quais-os-requisitos-tecnicos-de-uma-bomba-de-calor/faq-8560" rel="noopener">edp.pt</a></li>
+        <li>Fundo Ambiental / Agência para o Clima, <i>Vale Eficiência II</i>: 1 300 € mais IVA, até 1 599 €, um vale por beneficiário (Nov. 2026).</li>
+        <li>ISO 13790:2008 e ISO 7730:2005, modelo de perdas e zona de conforto.</li>
+      </ol>
+    </section>
+
+    <p class="back"><a href="/calor/" data-carry>Ver a conta da casa</a> · <a href="/calor/metodo/" data-carry>Como se calcula</a></p>
+  </article>
+</div>
+</main>
+
+<noscript><p class="noscript">Esta página calcula no browser. Precisa de JavaScript.</p></noscript>
+<script type="module" src="/calor/invest.js?v=7bc8ee2bc1"></script>
+</body>
+</html>

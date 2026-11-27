@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Ficha técnica · perdas e custo de aquecimento</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root { --paper:#FFFFFF; --ink:#12100E; --muted:#6B6259; --rule:#DBD3C5; --carmine:#A3122F; }
+  html, body { background:var(--paper); }
+  body { font-family:"Lato","DejaVu Sans",Arial,sans-serif; color:var(--ink);
+         font-size:14.5px; line-height:1.45; font-variant-numeric:tabular-nums;
+         -webkit-font-smoothing:antialiased; }
+  .plate { width:1500px; background:var(--paper); padding:48px 56px 40px; }
+  .numeric { font-family:"DejaVu Sans Mono",monospace; }
+
+  .kicker { display:flex; justify-content:space-between; align-items:baseline;
+            font-size:13px; letter-spacing:.14em; text-transform:uppercase; font-weight:900;
+            color:var(--carmine); border-bottom:2px solid var(--ink); padding-bottom:10px; }
+  .kicker .r { color:var(--muted); letter-spacing:.1em; }
+
+  h1 { font-size:40px; line-height:1.15; font-weight:900; letter-spacing:-.025em; margin-top:28px; }
+  h1 b { color:var(--carmine); }
+  h1 .numeric { font-size:.9em; letter-spacing:-.04em; }
+  .lead { font-size:17px; line-height:1.45; color:#3A352C; margin-top:16px; }
+  .lead b { font-weight:900; color:var(--ink); }
+
+  .meta { display:grid; grid-template-columns:1.05fr 1.05fr 1fr .8fr .8fr 1.4fr; margin-top:18px;
+          border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); }
+  .meta > div { min-width:0; padding:12px 16px 13px 0; }
+  .meta > div + div { border-left:1px solid var(--rule); padding-left:16px; }
+  .meta .k { font-size:13px; letter-spacing:.06em; text-transform:uppercase;
+             color:var(--muted); font-weight:900; }
+  .meta .v { font-family:"DejaVu Sans Mono",monospace; font-size:14px; font-weight:700;
+             white-space:nowrap; margin-top:4px; }
+
+  .sec { margin-top:52px; }
+  .sec-head { display:flex; align-items:baseline; gap:18px; border-top:1px solid var(--ink);
+              padding-top:12px; }
+  .sec-head .n { font-family:"DejaVu Sans Mono",monospace; font-size:14px;
+                 letter-spacing:.02em; color:var(--carmine); font-weight:700; }
+  .sec-head h2 { font-size:27px; line-height:1.2; font-weight:900; letter-spacing:-.015em; }
+  .sec-head .note { font-size:14.5px; color:var(--muted); margin-left:auto; text-align:right; }
+
+  .cv-block { display:grid; grid-template-columns:960px minmax(0,1fr); gap:36px;
+              margin-top:14px; align-items:start; }
+  svg.cv { width:100%; height:auto; display:block; }
+  .side { padding-top:6px; }
+  .side h3 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--carmine);
+             font-weight:900; }
+  .side .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:8px 0;
+               border-bottom:1px solid var(--rule); font-size:15px; }
+  .side .row span { color:var(--muted); }
+  .side .row b { font-family:"DejaVu Sans Mono",monospace; font-size:14px; text-align:right; }
+  .side .note { font-size:14.5px; line-height:1.5; color:var(--muted); margin-top:14px; }
+  .side .note b { color:var(--ink); }
+
+  .eqs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+          grid-template-rows:repeat(6,auto); grid-auto-flow:column;
+          gap:0 40px; margin-top:20px; border-top:1px solid var(--rule); }
+  .eq { display:grid; grid-template-columns:46px minmax(0,1fr); gap:12px; padding:13px 0 12px;
+        border-bottom:1px solid var(--rule); min-width:0; }
+  .eq > div { min-width:0; }
+  .eq .no { font-family:"DejaVu Sans Mono",monospace; font-size:13px; color:var(--carmine);
+            font-weight:700; padding-top:3px; }
+  .eq .sym { font-family:"DejaVu Sans Mono",monospace; font-size:20px; line-height:1.4; }
+  .eq .sym i { font-style:italic; }
+  .eq .sym sub, .eq .sym sup { font-size:13.5px; line-height:0; }
+  .eq .sub { font-family:"DejaVu Sans Mono",monospace; font-size:14px; color:var(--muted);
+             margin-top:7px; line-height:1.5; }
+  .eq .sub b { color:var(--ink); }
+
+  table { width:100%; border-collapse:collapse; margin-top:16px; table-layout:fixed; }
+  caption { caption-side:top; text-align:left; font-size:14.5px; line-height:1.45;
+             padding-bottom:12px; color:var(--muted); }
+  caption span { color:var(--carmine); font-weight:900; }
+  thead th { font-size:13.5px; line-height:1.35; letter-spacing:.04em; text-transform:uppercase;
+             color:var(--muted); font-weight:900; text-align:left; vertical-align:top; padding:0 12px 8px 0;
+             border-bottom:1px solid var(--ink); }
+  thead th .unit { display:block; font-weight:400; letter-spacing:0; text-transform:none; }
+  thead th.r { text-align:right; }
+  tbody td { padding:7px 12px 7px 0; border-bottom:1px solid var(--rule); font-size:14.5px;
+             vertical-align:top; }
+  tbody td.r { text-align:right; font-family:"DejaVu Sans Mono",monospace;
+                font-size:14.5px; white-space:nowrap; }
+  tbody td.strong { font-weight:700; }
+  tbody td.el b { font-size:16px; font-weight:900; display:block; }
+  tbody td.el small { display:block; font-size:13px; line-height:1.4;
+                      color:var(--muted); margin-top:3px; }
+  tbody td.detail { font-size:14px; color:var(--muted); }
+  th:last-child, td:last-child { padding-right:0; }
+  tr.tot td { border-bottom:none; border-top:1px solid var(--ink); }
+
+  .two { display:grid; grid-template-columns:1.1fr 1fr; gap:40px; margin-top:14px; align-items:start; }
+  .note-p { font-size:15px; line-height:1.5; color:var(--muted); }
+  .note-p b { color:var(--ink); }
+  .note-p + .note-p { margin-top:10px; }
+
+  .balance { margin-top:16px; }
+  .balance-head, .balance-row { display:grid; grid-template-columns:minmax(0,1fr) 116px 64px; gap:12px; }
+  .balance-head { padding-bottom:8px; border-bottom:1px solid var(--ink); font-size:13px;
+                   text-transform:uppercase; letter-spacing:.04em; font-weight:900; color:var(--muted); }
+  .balance-head span:not(:first-child), .balance-row dd { text-align:right; }
+  .balance-row { padding:7px 0; border-bottom:1px solid var(--rule); }
+  .balance-row dt b { display:block; font-size:16px; font-weight:900; }
+  .balance-row dt small { display:block; font-size:13.5px; line-height:1.4;
+                          margin-top:3px; color:var(--muted); }
+  .balance-row dd { font-family:"DejaVu Sans Mono",monospace; white-space:nowrap; }
+  .balance-row dd:first-of-type { font-weight:700; }
+  .balance-row.tot { border-top:1px solid var(--ink); border-bottom:none; }
+
+  .limits { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; margin-top:16px;
+            border-top:1px solid var(--rule); }
+  .limits > div { padding:16px 28px 18px 0; }
+  .limits > div + div { border-left:1px solid var(--rule); padding-left:28px; }
+  .limits .k { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--carmine);
+               font-weight:900; }
+  .limits p { font-size:15px; line-height:1.5; color:#3A352C; margin-top:7px; }
+  .limits b { font-weight:900; }
+
+  .foot { margin-top:44px; border-top:2px solid var(--ink); padding-top:14px;
+          display:flex; justify-content:space-between; gap:28px; font-size:13px; color:var(--muted); }
+  .foot b { color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="plate">
+
+  <div class="kicker">
+    <span>Ficha técnica · página 2 de 2</span>
+    <span class="r">Modelo de perdas e custo · Novembro de 2026</span>
+  </div>
+
+  <h1>Balanço térmico · <b class="numeric">3,60 kW</b> · <span class="numeric">86,3 kWh</span> por dia</h1>
+
+  <div class="meta">
+    <div><div class="k">Objecto</div><div class="v">2 assoalhadas · 60 m²</div></div>
+    <div><div class="k">Interior</div><div class="v">20 °C · ISO 7730</div></div>
+    <div><div class="k">Exterior</div><div class="v">10 °C · solo 14 °C</div></div>
+    <div><div class="k">Perdas</div><div class="v">3,76 kW</div></div>
+    <div><div class="k">A fornecer</div><div class="v">3,60 kW</div></div>
+    <div><div class="k">Época</div><div class="v">15,0 MWh · 250 kWh/m²</div></div>
+  </div>
+  <p class="lead">Todas as equações da página 1, com os valores desta casa substituídos. Para outras áreas, outros U ou outra temperatura de conforto, trocam-se os números da tabela 1 e repetem-se as contas. O modelo é estacionário: dá a potência que mantém 20 °C; a energia de aquecer uma casa fria de uma vez fica fora.</p>
+
+  <div class="sec">
+    <div class="sec-head"><span class="n">01</span><h2>O volume de controlo</h2>
+      <span class="note">sistema, fronteira e fluxos</span></div>
+    <div class="cv-block">
+      <div><svg class="cv" viewBox="0 0 960 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Volume de controlo da casa"><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#12100E" stroke-width="1" stroke-opacity="0.35"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A3122F"/></marker><marker id="gain" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6259"/></marker></defs><rect x="250" y="96" width="468" height="14" fill="white" stroke="#12100E" stroke-width="1.8"/><rect x="250" y="96" width="468" height="14" fill="url(#hatch)"/><rect x="250" y="346" width="468" height="14" fill="white" stroke="#12100E" stroke-width="1.8"/><rect x="250" y="346" width="468" height="14" fill="url(#hatch)"/><rect x="262" y="110" width="12" height="236" fill="white" stroke="#12100E" stroke-width="1.8"/><rect x="262" y="110" width="12" height="236" fill="url(#hatch)"/><rect x="694" y="110" width="12" height="236" fill="white" stroke="#12100E" stroke-width="1.8"/><rect x="694" y="110" width="12" height="236" fill="url(#hatch)"/><rect x="692" y="210" width="16" height="58" fill="white" stroke="#12100E" stroke-width="1.8"/><line x1="700" y1="210" x2="700" y2="268" stroke="#12100E" stroke-width="1"/><rect x="278" y="114" width="412" height="228" fill="none" stroke="#6B6259" stroke-width="1" stroke-dasharray="5 5"/><text x="290" y="135" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">FRONTEIRA DO SISTEMA</text><line class="flow" x1="484" y1="96" x2="484" y2="28" stroke="#A3122F" stroke-width="4" marker-end="url(#ar)"/><text x="502" y="40" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#A3122F" text-anchor="start">1 200 W</text><text x="502" y="61" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">cobertura · U <tspan font-family="DejaVu Sans Mono, monospace">2,00</tspan> · A <tspan font-family="DejaVu Sans Mono, monospace">60</tspan> m²</text><line class="flow" x1="706" y1="158" x2="940" y2="158" stroke="#A3122F" stroke-width="4" marker-end="url(#ar)"/><text x="740" y="122" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#A3122F" text-anchor="start">1 074 W</text><text x="740" y="143" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">paredes · U <tspan font-family="DejaVu Sans Mono, monospace">1,5</tspan> · A <tspan font-family="DejaVu Sans Mono, monospace">71,6</tspan> m²</text><line class="flow" x1="708" y1="238" x2="940" y2="238" stroke="#A3122F" stroke-width="3.5" marker-end="url(#ar)"/><text x="740" y="202" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#A3122F" text-anchor="start">450 W</text><text x="740" y="223" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">janelas · U <tspan font-family="DejaVu Sans Mono, monospace">5,0</tspan> · A <tspan font-family="DejaVu Sans Mono, monospace">9,0</tspan> m²</text><line class="flow" x1="484" y1="360" x2="484" y2="427" stroke="#A3122F" stroke-width="3" marker-end="url(#ar)"/><text x="502" y="398" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#A3122F" text-anchor="start">360 W</text><text x="502" y="419" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">pavimento · U <tspan font-family="DejaVu Sans Mono, monospace">1,0</tspan> · solo <tspan font-family="DejaVu Sans Mono, monospace">14</tspan> °C</text><line class="flow" x1="262" y1="264" x2="40" y2="264" stroke="#A3122F" stroke-width="3" marker-end="url(#ar)"/><text x="24" y="222" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#A3122F" text-anchor="start">371 W</text><text x="24" y="243" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">ar · <tspan font-family="DejaVu Sans Mono, monospace">0,7</tspan> h⁻¹ · <tspan font-family="DejaVu Sans Mono, monospace">156</tspan> m³</text><line class="flow" x1="262" y1="346" x2="106" y2="394" stroke="#A3122F" stroke-width="3" marker-end="url(#ar)"/><text x="24" y="420" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#A3122F" text-anchor="start">308 W</text><text x="24" y="441" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">pontes · <tspan font-family="DejaVu Sans Mono, monospace">10</tspan>% da transmissão</text><line class="input-flow" x1="294" y1="324" x2="294" y2="282" stroke="#A3122F" stroke-width="5" marker-end="url(#ar)"/><text x="312" y="296" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#A3122F" text-anchor="start">Q<tspan font-size="13" dy="4">h</tspan><tspan dy="-4"> = 3 596 W</tspan></text><text x="312" y="317" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">aquecimento</text><line class="input-flow" x1="674" y1="324" x2="674" y2="282" stroke="#6B6259" stroke-width="3" marker-end="url(#gain)"/><text x="656" y="296" font-family="DejaVu Sans Mono, monospace" font-size="17" font-weight="700" fill="#6B6259" text-anchor="end">Q<tspan font-size="13" dy="4">g</tspan><tspan dy="-4"> = 168 W</tspan></text><text x="656" y="317" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="end">ocupantes e aparelhos</text><circle cx="484" cy="203" r="3" fill="#12100E"/><text x="484" y="184" font-family="DejaVu Sans Mono, monospace" font-size="26" font-weight="700" fill="#12100E" text-anchor="middle">20 °C</text><text x="484" y="228" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="middle">ar interior · <tspan font-family="DejaVu Sans Mono, monospace">156</tspan> m³</text><text x="484" y="249" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="middle">a 1,2 kg/m³ e 1 005 J/kgK</text><text x="24" y="65" font-family="DejaVu Sans Mono, monospace" font-size="26" font-weight="700" fill="#12100E" text-anchor="start">10 °C</text><text x="24" y="87" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="start">ar exterior</text><text x="940" y="400" font-family="DejaVu Sans Mono, monospace" font-size="26" font-weight="700" fill="#12100E" text-anchor="end">14 °C</text><text x="940" y="423" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="end">solo</text><path d="M250,450 V462 H718 V450" fill="none" stroke="#6B6259" stroke-width="1"/><text x="484" y="484" font-family="Lato, sans-serif" font-size="13" font-weight="400" fill="#6B6259" text-anchor="middle"><tspan font-family="DejaVu Sans Mono, monospace">8,00</tspan> × <tspan font-family="DejaVu Sans Mono, monospace">7,5</tspan> m · <tspan font-family="DejaVu Sans Mono, monospace">60</tspan> m² · pé-direito <tspan font-family="DejaVu Sans Mono, monospace">2,60</tspan> m</text></svg></div>
+      <div class="side">
+        <h3>Condições de fronteira</h3>
+        <div class="row"><span>Temperatura interior</span><b>20,00 °C</b></div>
+        <div class="row"><span>Temperatura exterior</span><b>10,00 °C</b></div>
+        <div class="row"><span>Temperatura do solo</span><b>14,00 °C</b></div>
+        <div class="row"><span>Renovações de ar</span><b>0,70 h⁻¹</b></div>
+        <div class="row"><span>Volume interior</span><b>156 m³</b></div>
+        <div class="row"><span>Pontes térmicas</span><b>10%</b></div>
+        <div class="row"><span>UA equivalente</span><b>376,4 W/K</b></div>
+        <p class="note"><b>Sistema:</b> o ar e a massa interior do apartamento. <b>Fronteira:</b> a face interior da envolvente, mais um plano fictício nas frinchas por onde entra o ar. O aquecimento e os ganhos entram como fluxos; as seis perdas saem. Não há acumulação: o dia é tratado como regime estacionário.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="n">02</span><h2>Equações</h2>
+      <span class="note">com a substituição numérica</span></div>
+    <div class="eqs">
+      <div class="eq"><div class="no">E(1)</div><div><div class="sym">0 = <i>Q</i><sub>h</sub> + <i>Q</i><sub>g</sub> − Σ<i>Q</i><sub>i</sub></div><div class="sub">⇒ <i>Q</i><sub>h</sub> = 3 763,7 − 168,1 = <b>3 595,6 W</b></div></div></div>
+      <div class="eq"><div class="no">E(2)</div><div><div class="sym"><i>Q</i><sub>i</sub> = <i>U</i><sub>i</sub> · <i>A</i><sub>i</sub> · Δ<i>T</i><sub>i</sub></div><div class="sub">parede: 1,50 × 71,6 × 10 = <b>1 074 W</b></div></div></div>
+      <div class="eq"><div class="no">E(3)</div><div><div class="sym">Σ<i>Q</i><sub>i</sub> = (1 + <i>f</i><sub>tb</sub>) Σ<i>U</i><sub>i</sub><i>A</i><sub>i</sub>Δ<i>T</i><sub>i</sub> + 0,34 <i>n V</i> Δ<i>T</i></div><div class="sub">(1 + 0,10) × 3 084 + 371,3 = <b>3 763,7 W</b></div></div></div>
+      <div class="eq"><div class="no">E(4)</div><div><div class="sym"><i>Q</i><sub>v</sub> = ρ <i>c</i><sub>p</sub> <i>n V</i> Δ<i>T</i> = 0,34 <i>n V</i> Δ<i>T</i></div><div class="sub">0,34 × 0,70 × 156 × 10 = <b>371,3 W</b></div></div></div>
+      <div class="eq"><div class="no">E(5)</div><div><div class="sym"><i>E</i><sub>d</sub> = <i>Q</i><sub>h</sub> · 24 / 1 000</div><div class="sub">3 595,6 W × 24 h / 1 000 = <b>86,3 kWh</b></div></div></div>
+      <div class="eq"><div class="no">E(6)</div><div><div class="sym">HDD<sub>20</sub> = Σ máx(0; 20 − <i>T̄</i><sub>ext,d</sub>)</div><div class="sub">1 330 + (20 − 18) × 212 = <b>1 754 K·dia</b></div></div></div>
+      <div class="eq"><div class="no">E(7)</div><div><div class="sym"><i>E</i><sub>a</sub> = UA · HDD · 24</div><div class="sub">0,3764 × 1 754 × 24 = <b>15 844 kWh</b></div></div></div>
+      <div class="eq"><div class="no">E(8)</div><div><div class="sym">Φ<sub>g</sub> = <i>N</i><sub>p</sub><i>w</i><sub>p</sub><i>t</i><sub>p</sub>/24 + <i>W</i><sub>el</sub><i>f</i><sub>el</sub>·1 000/24</div><div class="sub">90,0 + 78,1 = <b>168,1 W</b></div></div></div>
+      <div class="eq"><div class="no">E(9)</div><div><div class="sym">γ = <i>E</i><sub>g</sub>/<i>E</i><sub>a</sub> &nbsp;;&nbsp; <i>a</i> = <i>a</i><sub>0</sub> + τ/τ<sub>0</sub><br>η = (1 − γ<sup>a</sup>) / (1 − γ<sup>a+1</sup>)</div><div class="sub">γ = 0,054 ; a = 1 + 11,5/15 = 1,77 ; η = <b>0,995</b></div></div></div>
+      <div class="eq"><div class="no">E(10)</div><div><div class="sym"><i>E</i> = <i>E</i><sub>a</sub> − η<i>E</i><sub>g</sub></div><div class="sub">15 844 − 0,995 × 855 = <b>14 993 kWh</b> (250 kWh/m²)</div></div></div>
+      <div class="eq"><div class="no">E(11)</div><div><div class="sym">τ = <i>C</i><sub>m</sub>/<i>H</i> &nbsp;;&nbsp; <i>C</i><sub>m</sub> = <i>c</i><sub>m</sub> · <i>A</i><sub>f</sub></div><div class="sub">260 kJ/m²K × 60 m² = 4,33 kWh/K; τ = <b>11,5 h</b></div></div></div>
+      <div class="eq"><div class="no">E(12)</div><div><div class="sym"><i>C</i><sub>dia</sub> = (<i>E</i><sub>d</sub>/η<sub>s</sub>) · <i>p</i><br><i>C</i><sub>época</sub> = (<i>E</i>/η<sub>s</sub>) · <i>p</i></div><div class="sub">bomba de calor: (86,3/3,5) × 0,2105 = <b>5,19 €/dia</b>; época = 902 €</div></div></div>
+    </div>
+    <p class="note-p" style="margin-top:14px">Notação: <i>Q</i> potência [W], <i>E</i> energia [kWh], <i>U</i> transmitância [W/m²K], <i>A</i> área [m²], Δ<i>T</i> diferença de temperatura [K], <i>n</i> renovações de ar por hora [h⁻¹], <i>V</i> volume [m³], τ constante de tempo [h], η factor de utilização [-]. O 0,34 é ρ<i>c</i><sub>p</sub> do ar, 1,2 kg/m³ × 1 005 J/kgK, convertido a Wh/m³K.</p>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="n">03</span><h2>Geometria e envolvente</h2>
+      <span class="note">áreas, transmitâncias e perdas</span></div>
+    <table class="env-table">
+      <caption><span>Tabela 1</span> · U típicos de construção anterior a 1990</caption>
+      <colgroup><col style="width:15%"><col style="width:32%"><col style="width:10%">
+        <col style="width:13%"><col style="width:9%"><col style="width:13%"><col style="width:8%"></colgroup>
+      <thead><tr><th>Elemento</th><th>Hipótese</th><th class="r">A<span class="unit">m²</span></th>
+        <th class="r">U<span class="unit">W/m²K</span></th><th class="r">ΔT<span class="unit">K</span></th>
+        <th class="r">Q<span class="unit">W</span></th><th class="r">Quota<span class="unit">%</span></th></tr></thead>
+      <tbody><tr>
+  <td class="el"><b>Cobertura</b></td><td class="detail">laje com telha, sem isolamento</td>
+  <td class="r">60,0</td><td class="r">2,00</td><td class="r">10</td>
+  <td class="r strong">1 200,0</td>
+  <td class="r">31,9%</td>
+</tr>
+<tr>
+  <td class="el"><b>Paredes</b></td><td class="detail">tijolo duplo com caixa de ar</td>
+  <td class="r">71,6</td><td class="r">1,50</td><td class="r">10</td>
+  <td class="r strong">1 074,0</td>
+  <td class="r">28,5%</td>
+</tr>
+<tr>
+  <td class="el"><b>Janelas</b></td><td class="detail">vidro simples, caixilho de alumínio</td>
+  <td class="r">9,0</td><td class="r">5,00</td><td class="r">10</td>
+  <td class="r strong">450,0</td>
+  <td class="r">12,0%</td>
+</tr>
+<tr>
+  <td class="el"><b>Pavimento</b></td><td class="detail">laje sobre o solo</td>
+  <td class="r">60,0</td><td class="r">1,00</td><td class="r">6</td>
+  <td class="r strong">360,0</td>
+  <td class="r">9,6%</td>
+</tr>
+<tr>
+  <td class="el"><b>Ar que entra</b></td><td class="detail">0,7 renovações por hora</td>
+  <td class="r">-</td><td class="r">-</td><td class="r">10</td>
+  <td class="r strong">371,3</td>
+  <td class="r">9,9%</td>
+</tr>
+<tr>
+  <td class="el"><b>Pontes térmicas</b></td><td class="detail">10% da transmissão</td>
+  <td class="r">-</td><td class="r">-</td><td class="r">10</td>
+  <td class="r strong">308,4</td>
+  <td class="r">8,2%</td>
+</tr>
+<tr class="tot">
+  <td class="el"><b>Total</b></td><td class="detail">soma dos seis fluxos</td>
+  <td class="r">-</td><td class="r">-</td><td class="r">10</td>
+  <td class="r strong">3 763,7</td><td class="r">100%</td>
+</tr></tbody>
+    </table>
+    <div class="two">
+      <div>
+        <p class="note-p"><b>Áreas.</b> Perímetro 31,0 m × pé-direito 2,6 m = 80,6 m² de parede bruta, menos 9,0 m² de janela, ficam 71,6 m². Cobertura e pavimento valem 60 m² cada. Volume interior 156 m³.</p>
+        <p class="note-p"><b>Transmissão.</b> Cada fluxo é <i>U·A·ΔT</i>. O pavimento usa 6 K, não 10: o solo está a 14 °C. As pontes térmicas entram como 10% da soma das transmissões, prática de avaliação simplificada da ISO 13789; sem cálculo de ψ por nó. Os U não foram medidos: termografia e blower door dariam o valor real.</p>
+      </div>
+      <div>
+        <p class="note-p"><b>Equivalente.</b> Dividindo o total pelos 10 K de diferença com o ar, sai um UA de 376,4 W/K. É este número que alimenta os graus-dia. Nele, o pavimento é tratado como se fosse movido pelo ar, uma aproximação com erro pequeno e de sinal incerto.</p>
+        <p class="note-p"><b>Verificação.</b> 1 200,0 + 1 074,0 + 450,0 + 360,0 + 371,3 + 308,4 = 3 763,7 W. Os arredondamentos fazem as percentagens somar 100,1%.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="n">04</span><h2>Energia da época</h2>
+      <span class="note">212 dias · 1 754 graus-dia base 20</span></div>
+    <div class="two">
+      <div>
+        <div class="balance">
+          <div class="balance-head"><span>Passo</span><span>Valor</span><span>Unidade</span></div>
+          <dl>
+            <div class="balance-row"><dt><b>Perdas brutas da época</b><small>UA × HDD × 24</small></dt><dd>15 844</dd><dd>kWh</dd></div>
+            <div class="balance-row"><dt><b>Ganhos internos</b><small>168,1 W × 212 dias × 24 h</small></dt><dd>855</dd><dd>kWh</dd></div>
+            <div class="balance-row"><dt><b>Factor de utilização η</b><small>ISO 13790, γ = 0,054</small></dt><dd>0,995</dd><dd>-</dd></div>
+            <div class="balance-row"><dt><b>Ganhos aproveitados</b><small>η × ganhos</small></dt><dd>851</dd><dd>kWh</dd></div>
+            <div class="balance-row tot"><dt><b>Energia a fornecer</b><small>250 kWh/m² de época</small></dt><dd>14 993</dd><dd>kWh</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div>
+        <p class="note-p"><b>Graus-dia.</b> 1 330 K·dia é a referência do Porto, base 18, em 212 dias de Outubro a Abril. Subir a base para 20 não soma dias: soma 2 K a cada um dos 212 dias. Daí 1 754 K·dia.</p>
+        <p class="note-p"><b>Factor de utilização.</b> Numa casa que perde 15,8 MWh e só recebe 0,86 MWh de ganhos, γ é 0,054: quase todo o ganho conta. η = 0,995 desconta a pequena parte que sobra nos dias amenos. Constante de tempo 11,5 h, a = 1,77.</p>
+        <p class="note-p"><b>Limite do método.</b> Os graus-dia tratam a época como uma soma de dias iguais. Um Inverno mais frio ou mais ameno move o total na proporção dos HDD, sem mudar a potência de projecto.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="n">05</span><h2>Custo do mesmo calor</h2>
+      <span class="note">mesma energia útil, rendimentos por fonte</span></div>
+    <table class="cost-table">
+      <caption><span>Tabela 2</span> · preços ERSE de Novembro de 2026, com IVA</caption>
+      <colgroup><col style="width:28%"><col style="width:15%"><col style="width:13%">
+        <col style="width:16%"><col style="width:14%"><col style="width:14%"></colgroup>
+      <thead><tr><th>Fonte</th><th class="r">Preço<span class="unit">€/unid.</span></th><th class="r">Rendimento</th>
+        <th class="r">Calor útil<span class="unit">€/kWh</span></th><th class="r">Dia<span class="unit">€/dia</span></th>
+        <th class="r">Época<span class="unit">€/época</span></th></tr></thead>
+      <tbody><tr>
+  <td class="el"><b>Bomba de calor</b></td>
+  <td class="r">0,2105</td>
+  <td class="r">3,50</td>
+  <td class="r">0,0601</td>
+  <td class="r strong">5,19</td>
+  <td class="r">902</td>
+</tr>
+<tr>
+  <td class="el"><b>Lenha</b></td>
+  <td class="r">0,0500</td>
+  <td class="r">0,70</td>
+  <td class="r">0,0714</td>
+  <td class="r strong">6,16</td>
+  <td class="r">1 071</td>
+</tr>
+<tr>
+  <td class="el"><b>Pellets</b></td>
+  <td class="r">0,0729</td>
+  <td class="r">0,85</td>
+  <td class="r">0,0858</td>
+  <td class="r strong">7,40</td>
+  <td class="r">1 286</td>
+</tr>
+<tr>
+  <td class="el"><b>Gás natural</b></td>
+  <td class="r">0,0900</td>
+  <td class="r">0,92</td>
+  <td class="r">0,0978</td>
+  <td class="r strong">8,44</td>
+  <td class="r">1 467</td>
+</tr>
+<tr>
+  <td class="el"><b>Electricidade</b></td>
+  <td class="r">0,2105</td>
+  <td class="r">1,00</td>
+  <td class="r">0,2105</td>
+  <td class="r strong">18,16</td>
+  <td class="r">3 156</td>
+</tr>
+<tr>
+  <td class="el"><b>Botija de butano</b></td>
+  <td class="r">0,2190</td>
+  <td class="r">0,85</td>
+  <td class="r">0,2576</td>
+  <td class="r strong">22,23</td>
+  <td class="r">3 862</td>
+</tr>
+<tr>
+  <td class="el"><b>Lareira aberta</b></td>
+  <td class="r">0,0500</td>
+  <td class="r">0,15</td>
+  <td class="r">0,3333</td>
+  <td class="r strong">28,76</td>
+  <td class="r">4 998</td>
+</tr></tbody>
+    </table>
+    <div class="two">
+      <div>
+        <p class="note-p"><b>Preços.</b> Electricidade a 0,2105 €/kWh (0,1711 mais 23% de IVA). Gás natural a 0,09 €/kWh. Butano a 39 € por botija de 178,1 kWh. Pellets a 0,35 €/kg e lenha a 200 €/t.</p>
+      </div>
+      <div>
+        <p class="note-p"><b>Rendimentos.</b> Bomba de calor 3,5, caldeira de condensação 92%, salamandra 85%, recuperador 70%, botija 85%, lareira aberta 15%, resistência eléctrica 100%. O COP 3,5 tem fundamento: o limite de Carnot a 20 e 10 °C é 29,3, e um split real entrega 10 a 20% desse valor. Como a época inclui dias mais frios, 3,5 é conservador.</p>
+      </div>
+    </div>
+    <p class="note-p" style="margin-top:12px"><b>A botija perde para o radiador.</b> A botija custa 0,219 € por kWh de combustível, mas 0,258 € por kWh útil, contra 0,210 € de um radiador. E o cálculo usa o poder calorífico superior; com o inferior (12,71 kWh/kg), o custo sobe a 0,278 €/kWh útil. A conclusão mantém-se. A lareira aberta, a 15%, precisa de 144 kg de lenha por dia.</p>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="n">06</span><h2>Cenários e limites</h2>
+      <span class="note">potência e custo de energia</span></div>
+    <table class="scenario-table">
+      <caption><span>Tabela 3</span> · mesma casa, outras escolhas</caption>
+      <colgroup><col style="width:44%"><col style="width:17%"><col style="width:10%">
+        <col style="width:15%"><col style="width:14%"></colgroup>
+      <thead><tr><th>Cenário</th><th class="r">Potência a fornecer</th><th class="r">Variação</th>
+        <th class="r">Dia</th><th class="r">Época</th></tr></thead>
+      <tbody>
+        <tr><td class="el"><b>Base · 20 °C</b><small>isolamento actual, bomba de calor</small></td>
+          <td class="r strong">3 596 W</td><td class="r">-</td>
+          <td class="r strong">5,19 €/dia</td><td class="r">902 €</td></tr>
+        <tr><td class="el"><b>22 °C</b><small>meio da zona de conforto</small></td>
+          <td class="r strong">4 401 W</td><td class="r">+22%</td>
+          <td class="r">6,35 €/dia</td><td class="r">1 104 €</td></tr>
+        <tr><td class="el"><b>24 °C</b><small>limite superior da norma</small></td>
+          <td class="r strong">5 207 W</td><td class="r">+45%</td>
+          <td class="r">7,52 €/dia</td><td class="r">1 306 €</td></tr>
+        <tr><td class="el"><b>Cobertura 0,25 e vidro duplo 2,8</b><small>obra pequena, sem tocar nas paredes</small></td>
+          <td class="r strong">2 223 W</td><td class="r">−38%</td>
+          <td class="r">3,21 €/dia</td><td class="r">557 €</td></tr>
+        <tr><td class="el"><b>Reabilitação total</b><small>paredes 0,5 · cobertura 0,25 · pavimento 0,5 · vidro 2,2 · 0,5 h⁻¹</small></td>
+          <td class="r strong">1 072 W</td><td class="r">−70%</td>
+          <td class="r strong">1,55 €/dia</td><td class="r">269 €</td></tr>
+      </tbody>
+    </table>
+    <p class="note-p" style="margin-top:14px"><b>O que o cenário de reabilitação mede.</b> Reabilitar e manter o radiador desce a factura de 3 156 para 941 € por época: 2 215 € por ano. É esse o número a comparar com 12 a 20 mil euros, cinco a nove anos de retorno. Trocar depois o radiador por uma bomba de calor leva a factura a 269 € por época. Comparar 1,55 com 18,16 atribui ao isolamento o mérito das duas obras.</p>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="n">07</span><h2>Validade</h2>
+      <span class="note">limites do modelo</span></div>
+    <div class="limits">
+      <div><div class="k">Regime</div><p>Estação estacionária, aquecimento 24 h por dia. Aquecer por intermitência gasta menos energia e pede mais potência; o modelo não distingue os dois casos.</p></div>
+      <div><div class="k">Fronteiras</div><p>Sem ganhos solares, sem água quente sanitária (15 a 25% de uma factura real), sem termos fixos, sem potência contratada, sem custo de equipamento.</p></div>
+      <div><div class="k">Dados</div><p>U, inércia e renovações de ar são valores típicos, não medições. Numa casa concreta, a termografia e o ensaio de estanquidade mudam o resultado, às vezes em 30%.</p></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><b>Reprodução:</b> python3 calc.py imprime todos os valores; gen_ficha.py e gen_placa10.py geram as duas páginas.</span>
+    <span>ISO 7730 · ISO 13790 · ISO 6946 · ISO 13789</span>
+  </div>
+
+</div>
+</body>
+</html>

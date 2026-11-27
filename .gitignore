@@ -1,0 +1,11 @@
+# Rascunhos locais
+old/
+__pycache__/
+*.pyc
+
+# Dependencias instaladas
+tools/node_modules/
+
+# Recortes de auditoria e miniaturas
+chk_*.png
+*_preview.jpg

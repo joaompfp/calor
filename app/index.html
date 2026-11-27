@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto custa aquecer e arrefecer uma casa em Portugal</title>
+<meta name="description" content="Calculadora de conforto térmico: perdas, défice e custo de aquecer ou arrefecer uma casa portuguesa sem isolamento. T3 de 80 m² num piso, sete fontes de calor e ar condicionado. Muda a temperatura, a envolvente e os preços.">
+<link rel="canonical" href="https://joao.date/calor/">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/img/apple-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/calor/style.css?v=7bc8ee2bc1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav container">
+    <a href="/" class="brand">joao.date</a>
+    <ul class="nav-links">
+      <li><a href="/textos/">Textos</a></li>
+      <li><a href="/projectos/">Projectos</a></li>
+      <li><a href="/calor/" class="active" aria-current="page">calor</a></li>
+    </ul>
+  </nav>
+</header>
+
+<nav class="subnav" aria-label="Calculadora do calor">
+  <div class="wrap subnav-in">
+    <a href="/calor/" class="on" aria-current="page">Calculadora</a>
+    <a href="/calor/metodo/">Método</a>
+    <a href="/calor/investimento/">Investimento</a>
+  </div>
+</nav>
+
+<main id="main">
+<div class="wrap">
+
+  <header class="capa" id="capa">
+    <div class="capa-grid">
+      <div class="capa-txt">
+        <p class="eyebrow">Calculadora · Portugal · 2026</p>
+        <h1><span id="h1Verb">Manter</span> a casa toda a <span id="h1Ti">20</span> °C<span id="h1HrsWrap">, <span id="h1Hrs">24</span> h por dia</span>, custa <span class="h1-num"><b id="eurMonth">549</b> <i>€ por mês</i></span></h1>
+        <p class="deck" id="deck">Moradia de 80 m² úteis num piso, construção anterior a 1990, 20 °C dentro e 12,3 °C na rua, o valor de partida. A casa toda, 24 h por dia.</p>
+        <div class="season season-top" role="group" aria-label="Estação do ano" id="seasonTop">
+          <button type="button" data-season="heat">Inverno</button>
+          <button type="button" data-season="cool">Verão</button>
+        </div>
+        <p class="hero-note" id="avgNote" hidden></p>
+      </div>
+
+      <figure class="capa-house">
+        <!-- CASA:INICIO -->
+        <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte de uma casa de um piso com seis setas de perdas">
+          <defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
+<rect x="60" y="470.0" width="780" height="46" fill="url(#soil)" opacity="0.5"/>
+<line x1="60.0" y1="470.0" x2="840.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.6"/>
+<rect x="250.0" y="470.0" width="480.0" height="14.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="250.0" y="470.0" width="480.0" height="14.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="250.0" y="330.0" width="18.0" height="62.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="250.0" y="330.0" width="18.0" height="62.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<line x1="250.0" y1="470.0" x2="268.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="712.0" y="330.0" width="18.0" height="22.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="712.0" y="330.0" width="18.0" height="22.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="712.0" y="424.0" width="18.0" height="46.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="712.0" y="424.0" width="18.0" height="46.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="710.0" y="352.0" width="22.0" height="72.0" fill="#FFFFFF" stroke="#1a1a1a" stroke-width="1.4"/>
+<rect x="713.0" y="355.0" width="16.0" height="66.0" fill="#C3DADF" stroke="#1a1a1a" stroke-width="1.2"/>
+<line x1="721.0" y1="352.0" x2="721.0" y2="424.0" stroke="#1a1a1a" stroke-width="1.2"/>
+<line x1="250.0" y1="392.0" x2="268.0" y2="392.0" stroke="#1a1a1a" stroke-width="2.4"/>
+<line x1="250.0" y1="470.0" x2="268.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M232.0,330.0 L490.0,208.0 L748.0,330.0 Z" fill="#C4733F" stroke="none"/>
+<path d="M232.0,330.0 L490.0,219.0 L748.0,330.0" fill="none" stroke="#A85E31" stroke-width="1.4" opacity="0.55"/>
+<path d="M232.0,330.0 L490.0,208.0 L748.0,330.0" fill="none" stroke="#1a1a1a" stroke-width="3.0" stroke-linejoin="round"/>
+<line x1="264.2" y1="317.8" x2="269.2" y2="323.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="522.2" y1="226.2" x2="517.2" y2="232.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="296.5" y1="302.5" x2="301.5" y2="308.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="554.5" y1="241.5" x2="549.5" y2="247.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="328.8" y1="287.2" x2="333.8" y2="293.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="586.8" y1="256.8" x2="581.8" y2="262.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="361.0" y1="272.0" x2="366.0" y2="278.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="619.0" y1="272.0" x2="614.0" y2="278.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="393.2" y1="256.8" x2="398.2" y2="262.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="651.2" y1="287.2" x2="646.2" y2="293.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="425.5" y1="241.5" x2="430.5" y2="247.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="683.5" y1="302.5" x2="678.5" y2="308.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="457.8" y1="226.2" x2="462.8" y2="232.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="715.8" y1="317.8" x2="710.8" y2="323.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="490.0" y1="211.0" x2="495.0" y2="217.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="748.0" y1="333.0" x2="743.0" y2="339.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<rect x="382.0" y="222.0" width="34.0" height="62.0" fill="#B97049" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="268.0" y="330.0" width="444.0" height="140.0" fill="#FBF3E0" stroke="none" stroke-width="0"/>
+<rect x="296.0" y="424.0" width="96.0" height="26.0" fill="#D8C6A2" stroke="#1a1a1a" stroke-width="1.8"/>
+<rect x="296.0" y="406.0" width="96.0" height="20.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.8"/>
+<rect x="296.0" y="400.0" width="12.0" height="50.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="500.0" y="424.0" width="74.0" height="6.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.8"/>
+<rect x="508.0" y="430.0" width="5.0" height="40.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.4"/>
+<rect x="561.0" y="430.0" width="5.0" height="40.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.4"/>
+<rect x="420.0" y="448.0" width="120.0" height="4.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2" opacity="0.5"/>
+<text id="tIn" x="330" y="362" font-family="Inter, sans-serif" font-size="27" font-weight="700" fill="#b3312d">20 °C</text>
+<text x="330" y="383" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#5A5550">ar interior</text>
+<text id="tOut" x="96" y="250" font-family="Inter, sans-serif" font-size="17" font-weight="700" fill="#1a1a1a">12,3 °C na rua</text>
+          <g id="arrows"></g>
+          <g id="labels"></g>
+        </svg>
+        <!-- CASA:FIM -->
+        <figcaption id="houseCap">Perdas de agora, antes dos ganhos internos. 1 telhado, 2 paredes, 3 janelas, 4 chão, 5 ar, 6 pontes térmicas.</figcaption>
+      </figure>
+    </div>
+
+    <div class="fonte">
+      <div class="fonte-top">
+        <span class="fonte-k" id="fonteK">Fonte de calor</span>
+        <span class="fonte-cur"><b id="heroSys">Electricidade</b> · <span id="heroSysRate">0,2105 € por kWh útil</span></span>
+      </div>
+      <p class="fonte-note" id="fonteNote">Os kWh de calor são os mesmos em qualquer fonte. Muda quanto custa cada kWh útil, e com ele a factura.</p>
+      <div class="chips" role="group" aria-label="Fonte de calor" id="chips"></div>
+      <p class="fonte-src" id="srcNote"></p>
+    </div>
+
+    <ul class="stats">
+      <li><span class="k" id="qLabel">Potência a fornecer</span><span class="v"><b id="qNet">3,62</b> kW</span></li>
+      <li><span class="k" id="sDayK">Por dia</span><span class="v"><b id="eDay">86,9</b> kWh · <b id="eurDay">18,29</b> €</span></li>
+      <li><span class="k" id="sSeasonK">Época de aquecimento</span><span class="v"><b id="eSeason">19,9</b> MWh · <b id="eurSeason">4 182</b> €</span></li>
+      <li><span class="k" id="sM2K">Por m² na época</span><span class="v"><b id="eM2">248</b> kWh</span></li>
+    </ul>
+  </header>
+
+  <section class="real" id="sec-real" aria-labelledby="real-h">
+    <p class="real-k" id="realK">O défice</p>
+    <h2 id="real-h">Faltam <span id="defKwh">18 500</span> kWh, ou <span id="defEur">3 881</span> €, para esta casa ter conforto</h2>
+    <p class="def-lede" id="defLede">A casa toda a <b>20 °C</b>, <b>24 h</b> por dia: <b>19 900 kWh</b> por época. O consumo médio medido em Portugal é <b>1 430 kWh</b>. O que falta é o défice.</p>
+    <div class="ledger" id="ledger">
+      <div class="lg">
+        <span class="lg-k" id="lgK1">A casa pede</span>
+        <b id="lgNeed">19 900</b>
+        <span class="lg-u" id="lgU1">kWh por época</span>
+        <small id="lgNeedEur">4 182 €</small>
+      </div>
+      <div class="lg-op" id="lgOp1" aria-hidden="true">−</div>
+      <div class="lg">
+        <span class="lg-k" id="lgK2">A casa média gasta</span>
+        <b id="lgReal">1 430</b>
+        <span class="lg-u" id="lgU2">kWh por época</span>
+        <small id="lgRealEur">301 €</small>
+      </div>
+      <div class="lg-op" id="lgOp2" aria-hidden="true">=</div>
+      <div class="lg is-def">
+        <span class="lg-k" id="lgK3">Défice</span>
+        <b id="lgGap">18 500</b>
+        <span class="lg-u" id="lgU3">kWh por época</span>
+        <small id="lgGapEur">3 881 €</small>
+      </div>
+    </div>
+    <p class="def-note" id="defNote"></p>
+    <ul class="real-figs" id="realFigs">
+      <li><b>5%</b><span>da necessidade teórica, estimativa para o parque português (Magalhães &amp; Leal, 2014)</span></li>
+      <li><b>14,9 °C</b><span>temperatura média dos quartos no inverno, medida em 141 alojamentos do Norte (Magalhães, Leal &amp; Horta, 2016)</span></li>
+      <li><b>15,7%</b><span>das pessoas não conseguiram manter a casa quente em 2024. Em 2023 eram 20,8%, o valor mais alto da UE (Eurostat)</span></li>
+    </ul>
+    <div class="ladder" id="ladder" role="group" aria-label="Energia por época a três temperaturas"></div>
+    <p class="ldelta" id="ldelta"></p>
+    <p class="lnote" id="lnote"></p>
+  </section>
+
+  <section class="sec" id="sec-perdas">
+    <div class="sec-head">
+      <span class="sec-n">01</span>
+      <h2 id="lossH">Por onde sai o calor</h2>
+      <span class="sec-note" id="lossNote">3,81 kW</span>
+    </div>
+    <div class="leak">
+      <div class="leakbar" id="leakBar" aria-hidden="true"></div>
+      <ol class="leakgrid" id="lossList"></ol>
+    </div>
+    <p class="leaksum" id="leakSum"></p>
+  </section>
+
+  <section class="sec" id="sec-units">
+    <div class="sec-head">
+      <span class="sec-n">02</span>
+      <h2>Noutras unidades</h2>
+      <span class="sec-note" id="equivNote">86,9 kWh por dia</span>
+    </div>
+    <div class="equiv">
+      <div class="eq">
+        <div class="eq-k" id="eqK">Aquecedores de 2 kW</div>
+        <div class="eq-v"><b id="heaters">2</b><span id="heatersUnit">ao mesmo tempo</span></div>
+        <div class="eq-body"><div class="units" id="heaterUnits"></div></div>
+        <p id="heatText"></p>
+      </div>
+      <div class="eq">
+        <div class="eq-k">Máquinas de lavar</div>
+        <div class="eq-v"><b id="laundry">97</b><span>ciclos</span></div>
+        <div class="eq-body"><div class="laundry" id="laundryGrid"></div></div>
+        <p>Cada quadrado é um ciclo de 0,9 kWh a 40 °C.</p>
+      </div>
+      <div class="eq">
+        <div class="eq-k">Carro eléctrico</div>
+        <div class="eq-v"><b id="km">483</b><span>km</span></div>
+        <div class="eq-body"><div class="kline" id="kmLine"></div><div class="klabels" id="kmLabels"></div></div>
+        <p id="kmText"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="sec-tipos">
+    <div class="sec-head">
+      <span class="sec-n">03</span>
+      <h2>Casas-tipo</h2>
+      <span class="sec-note">seis arquétipos, a mesma temperatura</span>
+    </div>
+    <p class="types-lead" id="typesLead">A casa e o aquecimento que lhe costuma corresponder, todas a 20 °C dentro, 12,3 °C na rua e as mesmas horas de aquecimento. Clica numa linha para a carregar na calculadora.</p>
+    <div class="types">
+      <div class="thead" id="typesHead"><span>Casa</span><span id="typesH2">Aquecimento</span><span class="r">Potência</span><span class="r">Dia</span><span class="r">Mês</span><span></span></div>
+      <div id="typeList"></div>
+    </div>
+    <p class="types-note" id="typesNote">30,2% dos alojamentos não usam aquecimento (Censos 2021; mede o uso declarado, não o equipamento). Nesses, a conta é zero e a casa fica pelos 15 a 17 °C medidos. Num apartamento de piso intermédio, com duas fachadas e sem telhado nem chão expostos, a perda cai <span id="flatNote">64</span>%.</p>
+  </section>
+
+  <section class="sec" id="sec-hipoteses">
+    <div class="sec-head">
+      <span class="sec-n">04</span>
+      <h2>Hipóteses</h2>
+      <span class="sec-note">o que fica assumido</span>
+    </div>
+    <div class="hyps">
+      <div>
+        <div class="k">Casa de partida</div>
+        <p id="hyp1">T3 de 80 m² num piso, construção anterior a 1990, 2,5 ocupantes. É o limite de baixo do escalão mais frequente do parque, 80 a 99 m² (19,6%, INE Censos 2021); 40,1% dos alojamentos têm entre 50 e 99 m².</p>
+      </div>
+      <div>
+        <div class="k">Ganhos e inércia</div>
+        <p id="hyp2">Duas pessoas e meia durante 15 h por dia e 2,5 kWh de aparelhos somam 191 W, 4,1% das perdas. A construção guarda 7,22 kWh por grau e desce de 20 para 17 °C em 6,0 h com o aquecimento desligado.</p>
+      </div>
+      <div>
+        <div class="k">Envolvente</div>
+        <p id="hyp3">Solo a 14 °C, 0,7 renovações de ar por hora e pontes térmicas a 10% da transmissão. Valores U de construção sem isolamento, estimados e não medidos.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="sec-rel">
+    <div class="sec-head">
+      <span class="sec-n">05</span>
+      <h2>Relacionados</h2>
+      <span class="sec-note">outras calculadoras</span>
+    </div>
+    <ul class="rel">
+      <li>
+        <a href="https://simuladorprecos.erse.pt" target="_blank" rel="noopener">
+          <b>ERSE · Simulador de preços de energia</b>
+          <span class="u">simuladorprecos.erse.pt</span>
+          <p>Compara todas as ofertas de electricidade e gás natural do mercado liberalizado. Serve para escolher comercializador, não sistema de aquecimento.</p>
+        </a>
+      </li>
+      <li>
+        <a href="https://poupaenergia.pt/simulador" target="_blank" rel="noopener">
+          <b>Poupa Energia · Simulador</b>
+          <span class="u">poupaenergia.pt</span>
+          <p>Simulador público de tarifários, a partir dos dados da factura e do perfil da casa.</p>
+        </a>
+      </li>
+      <li>
+        <a href="https://www.deco.proteste.pt/casa-energia/eletricidade-gas/simulador" target="_blank" rel="noopener">
+          <b>DECO · Simulador de electricidade e gás</b>
+          <span class="u">deco.proteste.pt</span>
+          <p>Tarifários com avaliação de satisfação dos clientes, com perfis predefinidos.</p>
+        </a>
+      </li>
+      <li>
+        <a href="https://mnmsystems.dev/ferramentas/aquecimento" target="_blank" rel="noopener">
+          <b>MNM Systems · Simulador de aquecimento</b>
+          <span class="u">mnmsystems.dev</span>
+          <p>Casa, isolamento, graus-dia e equipamentos, com CO₂ e retorno do investimento. O mais próximo desta página.</p>
+        </a>
+      </li>
+      <li>
+        <a href="https://energiaemcasa.pt/calculadoras/custo-aquecimento" target="_blank" rel="noopener">
+          <b>Energia em Casa · Custo de aquecimento</b>
+          <span class="u">energiaemcasa.pt</span>
+          <p>Área, isolamento e zona, com custo anual por sistema e link para o resultado.</p>
+        </a>
+      </li>
+      <li>
+        <a href="https://www.ter-en.com/pt/calculation/sravneniye_stoimosti_otopleniya" target="_blank" rel="noopener">
+          <b>Ter-en · Custo de aquecimento</b>
+          <span class="u">ter-en.com</span>
+          <p>Comparação directa entre combustíveis, sem descrever a casa.</p>
+        </a>
+      </li>
+    </ul>
+    <p class="rel-note">Aqui as perdas estão separadas por elemento, as equações estão à vista e os preços são editáveis. O método completo, com a casa de partida e as fontes, está em <a href="/calor/metodo/">Como se calcula</a>.</p>
+  </section>
+
+  <footer class="foot">
+    <div>
+      <p><b>Método.</b> <span id="footMethod">Transmissão (U · A · Δθ) mais ventilação (0,34 · n · V · Δθ), com pontes térmicas a 10% da transmissão. Regime periódico com H horas de aquecimento por dia.</span> Equações, tabelas e limites em <a href="/calor/metodo/">Como se calcula</a>.</p>
+      <p id="footExcl"><b>Não inclui</b> águas quentes, termos fixos, custo dos equipamentos nem ganhos solares.</p>
+    </div>
+    <div>
+      <p id="footNorm"><b>Normas.</b> ISO 7730 para a zona de conforto (20 a 24 °C, limite inferior usado), ISO 13790 para os ganhos internos e a inércia. Inverno de referência: <span id="ftHdd">1 330</span> graus-dia base 18 em <span id="ftDays">212</span> dias, um Inverno como o do Porto.</p>
+      <p><b>Preços.</b> ERSE, Novembro de 2026, com IVA. Editáveis no painel; o cálculo usa sempre os valores que lá estiverem.</p>
+    </div>
+  </footer>
+
+  <p class="colophon">Estimativas, não uma factura. Fonte dos números: <a href="/calor/metodo/">o modelo</a>, aberto e reproduzível.</p>
+
+</div>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<aside class="dock" id="dock" aria-label="Variáveis da casa">
+  <button type="button" class="dock-head" id="dockToggle" aria-expanded="false" aria-controls="dockBody">
+    <span class="dock-ico" aria-hidden="true">⚙</span>
+    <span class="dock-k">Muda a casa</span>
+    <span class="dock-caret" aria-hidden="true">▴</span>
+    <span class="dock-sum" id="dockSum">80 m² · 20 °C · Radiador</span>
+  </button>
+  <div class="dock-body" id="dockBody" hidden>
+    <div class="dock-tabs" role="tablist" aria-label="Grupos de variáveis">
+      <button type="button" role="tab" data-pane="casa" id="tab-casa" aria-selected="true" aria-controls="pane-casa"><span aria-hidden="true">⌂</span> Casa</button>
+      <button type="button" role="tab" data-pane="env" id="tab-env" aria-selected="false" aria-controls="pane-env"><span aria-hidden="true">▤</span> Envolvente</button>
+      <button type="button" role="tab" data-pane="precos" id="tab-precos" aria-selected="false" aria-controls="pane-precos"><span aria-hidden="true">€</span> Preços</button>
+      <button type="button" role="tab" data-pane="apar" id="tab-apar" aria-selected="false" aria-controls="pane-apar"><span aria-hidden="true">η</span> Aparelhos</button>
+    </div>
+    <div class="dock-panes" id="dockPanes">
+      <section class="dock-pane" id="pane-casa" role="tabpanel" aria-labelledby="tab-casa">
+        <div id="ctls-casa"></div>
+      </section>
+      <section class="dock-pane" id="pane-env" role="tabpanel" aria-labelledby="tab-env" hidden>
+        <p class="dock-note" id="uNote">O U mede o calor que foge por cada m² e por cada grau de diferença.</p>
+        <div class="presets" role="group" aria-label="Estado da envolvente">
+          <button type="button" data-preset="hoje">Hoje</button>
+          <button type="button" data-preset="meio">Telhado e vidro</button>
+          <button type="button" data-preset="reab">Reabilitação</button>
+        </div>
+        <p class="preset-note" id="presetNote"></p>
+        <div id="ctls-env"></div>
+      </section>
+      <section class="dock-pane" id="pane-precos" role="tabpanel" aria-labelledby="tab-precos" hidden>
+        <div id="prices"></div>
+        <p class="dock-note" id="priceNote">O preço que conta não é o do kWh comprado, mas o do kWh que chega a casa como calor.</p>
+      </section>
+      <section class="dock-pane" id="pane-apar" role="tabpanel" aria-labelledby="tab-apar" hidden>
+        <p class="dock-note" id="effNote">Uma bomba de calor não queima nada: tira calor ao ar de fora e entrega-o dentro de casa. Por isso dá mais de um kWh de calor por cada kWh de electricidade, e o rendimento passa dos 100%.</p>
+        <div id="ctls-eff"></div>
+        <p class="dock-note">Quem queima combustível perde parte pela chaminé. Um radiador eléctrico não perde nada: fica nos 100%.</p>
+      </section>
+    </div>
+    <div class="dock-act">
+      <button type="button" id="share"><span aria-hidden="true">⧉</span> Copiar link</button>
+      <button type="button" id="reset"><span aria-hidden="true">↺</span> Repor</button>
+    </div>
+  </div>
+</aside>
+
+<div class="minibar" id="minibar" aria-hidden="true">
+  <div class="mb-in container">
+    <span class="mb-k" id="mbSys">Electricidade</span>
+    <span class="mb-v"><b id="mbDay">22,31</b> € por dia</span>
+    <span class="mb-v2"><b id="mbMonth">669</b> € por mês</span>
+    <a class="mb-up" href="#capa">mudar variáveis</a>
+  </div>
+</div>
+
+<noscript><p class="noscript">Esta página calcula no browser. Precisa de JavaScript.</p></noscript>
+<script type="module" src="/calor/app.js?v=7bc8ee2bc1"></script>
+</body>
+</html>

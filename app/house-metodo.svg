@@ -1,0 +1,59 @@
+<defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
+<rect x="60" y="470.0" width="780" height="46" fill="url(#soil)" opacity="0.5"/>
+<line x1="60.0" y1="470.0" x2="840.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.6"/>
+<rect x="250.0" y="470.0" width="480.0" height="14.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="250.0" y="470.0" width="480.0" height="14.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="250.0" y="330.0" width="18.0" height="62.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="250.0" y="330.0" width="18.0" height="62.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<line x1="250.0" y1="470.0" x2="268.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="712.0" y="330.0" width="18.0" height="22.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="712.0" y="330.0" width="18.0" height="22.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="712.0" y="424.0" width="18.0" height="46.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="2.2"/>
+<rect x="712.0" y="424.0" width="18.0" height="46.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="710.0" y="352.0" width="22.0" height="72.0" fill="#FFFFFF" stroke="#1a1a1a" stroke-width="1.4"/>
+<rect x="713.0" y="355.0" width="16.0" height="66.0" fill="#C3DADF" stroke="#1a1a1a" stroke-width="1.2"/>
+<line x1="721.0" y1="352.0" x2="721.0" y2="424.0" stroke="#1a1a1a" stroke-width="1.2"/>
+<line x1="250.0" y1="392.0" x2="268.0" y2="392.0" stroke="#1a1a1a" stroke-width="2.4"/>
+<line x1="250.0" y1="470.0" x2="268.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M232.0,330.0 L490.0,208.0 L748.0,330.0 Z" fill="#C4733F" stroke="none"/>
+<path d="M232.0,330.0 L490.0,219.0 L748.0,330.0" fill="none" stroke="#A85E31" stroke-width="1.4" opacity="0.55"/>
+<path d="M232.0,330.0 L490.0,208.0 L748.0,330.0" fill="none" stroke="#1a1a1a" stroke-width="3.0" stroke-linejoin="round"/>
+<line x1="264.2" y1="317.8" x2="269.2" y2="323.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="522.2" y1="226.2" x2="517.2" y2="232.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="296.5" y1="302.5" x2="301.5" y2="308.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="554.5" y1="241.5" x2="549.5" y2="247.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="328.8" y1="287.2" x2="333.8" y2="293.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="586.8" y1="256.8" x2="581.8" y2="262.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="361.0" y1="272.0" x2="366.0" y2="278.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="619.0" y1="272.0" x2="614.0" y2="278.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="393.2" y1="256.8" x2="398.2" y2="262.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="651.2" y1="287.2" x2="646.2" y2="293.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="425.5" y1="241.5" x2="430.5" y2="247.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="683.5" y1="302.5" x2="678.5" y2="308.5" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="457.8" y1="226.2" x2="462.8" y2="232.2" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="715.8" y1="317.8" x2="710.8" y2="323.8" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="490.0" y1="211.0" x2="495.0" y2="217.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<line x1="748.0" y1="333.0" x2="743.0" y2="339.0" stroke="#A85E31" stroke-width="1.2" opacity="0.45"/>
+<rect x="382.0" y="222.0" width="34.0" height="62.0" fill="#B97049" stroke="#1a1a1a" stroke-width="2.2"/>
+<line x1="490.0" y1="208.0" x2="490.0" y2="143.0" stroke="#b3312d" stroke-width="5"/>
+<polygon points="490.0,130.0 496.0,143.0 484.0,143.0" fill="#b3312d"/>
+<text x="490.0" y="102.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="600" fill="#b3312d">Φ telhado</text>
+<line x1="250.0" y1="340.0" x2="203.0" y2="340.0" stroke="#b3312d" stroke-width="5"/>
+<polygon points="190.0,340.0 203.0,334.0 203.0,346.0" fill="#b3312d"/>
+<text x="163.0" y="340.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="600" fill="#b3312d">Φ paredes</text>
+<line x1="730.0" y1="388.0" x2="777.0" y2="388.0" stroke="#b3312d" stroke-width="5"/>
+<polygon points="790.0,388.0 777.0,394.0 777.0,382.0" fill="#b3312d"/>
+<text x="817.0" y="388.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="600" fill="#b3312d">Φ janelas</text>
+<line x1="490.0" y1="484.0" x2="490.0" y2="532.0" stroke="#b3312d" stroke-width="5"/>
+<polygon points="490.0,545.0 484.0,532.0 496.0,532.0" fill="#b3312d"/>
+<text x="490.0" y="570.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="600" fill="#b3312d">Φ chão</text>
+<line x1="268.0" y1="455.0" x2="198.0" y2="455.0" stroke="#b3312d" stroke-width="5"/>
+<polygon points="185.0,455.0 198.0,449.0 198.0,461.0" fill="#b3312d"/>
+<text x="158.0" y="455.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="600" fill="#b3312d">Φ ar</text>
+<line x1="730.0" y1="470.0" x2="770.8" y2="510.8" stroke="#b3312d" stroke-width="5"/>
+<polygon points="780.0,520.0 766.6,515.1 775.1,506.6" fill="#b3312d"/>
+<text x="807.0" y="538.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="18" font-weight="600" fill="#b3312d">Φ pontes</text>
+<rect x="278.0" y="340.0" width="424.0" height="120.0" fill="none" stroke="#b3312d" stroke-width="1.7" stroke-dasharray="8 6"/>
+<text id="tIn" x="330" y="362" font-family="Inter, sans-serif" font-size="27" font-weight="700" fill="#b3312d">20 °C</text>
+<text x="330" y="383" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#5A5550">ar interior</text>
+<text id="tOut" x="96" y="250" font-family="Inter, sans-serif" font-size="17" font-weight="700" fill="#1a1a1a">12,3 °C na rua</text>
