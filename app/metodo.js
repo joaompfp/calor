@@ -1,8 +1,8 @@
 // Pagina de metodo. A estrutura e a prosa fixa estao no HTML; os numeros
 // sao escritos aqui a partir do modelo e do estado da calculadora.
 
-import { compute, flatLoss, COOL } from './model.js?v=a9ae1d4d84';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=a9ae1d4d84';
+import { compute, flatLoss, COOL } from './model.js?v=78c8d49654';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=78c8d49654';
 
 const { state, sys } = parseState();
 const r = compute(state);
@@ -288,7 +288,7 @@ $('#p-bench').innerHTML =
     'Em Portugal o frio é a conta grande; o calor é sobretudo um problema de conforto e de picos de potência, não de energia anual.';
 }
 
-drawConfig($('#cfg'), state);
+drawConfig($('#cfg'), state, sys);
 carryLinks(state, sys);
 
 // Etiquetas do desenho do volume de controlo.

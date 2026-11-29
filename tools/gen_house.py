@@ -187,7 +187,7 @@ html_path = APP / "index.html"
 html = html_path.read_text(encoding="utf-8")
 start, end = '<!-- CASA:INICIO -->', '<!-- CASA:FIM -->'
 block = (f'{start}\n        <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" '
-         f'role="img" aria-label="Corte de uma casa de um piso com seis setas de perdas">\n'
+         f'role="img" aria-label="Corte da moradia com os fluxos de calor">\n'
          f'          {svg_house()}\n'
          f'          <g id="arrows"></g>\n'
          f'          <g id="labels"></g>\n'

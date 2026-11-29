@@ -1,8 +1,8 @@
 // Pagina de investimento. Todos os numeros saem de model.js e do estado
 // que vem da calculadora pela query string.
 
-import { compute } from './model.js?v=a9ae1d4d84';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=a9ae1d4d84';
+import { compute } from './model.js?v=78c8d49654';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=78c8d49654';
 
 const { state, sys } = parseState();
 
@@ -101,7 +101,7 @@ $('#invDeck').innerHTML = cool
   : `Cinco obras, do vedante de ${eur(rows[0].capex)} ao ETICS de ${eur(rows[3].capex)}, mais a bomba de calor de ${eur(hpCapex)}. ` +
     `Com todas, a factura desta casa a ${tTxt} °C cai de ${eur(eBase * P_EL)} para ${eur((eAll / COP) * P_EL)} por época.`;
 
-drawConfig($('#cfg'), state);
+drawConfig($('#cfg'), state, sys);
 carryLinks(state, sys);
 
 // ---------- 01 ----------

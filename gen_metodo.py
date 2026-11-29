@@ -336,7 +336,7 @@ HTML = f"""<!DOCTYPE html>
       </ol>
     </section>
 
-    <p class="back"><a href="/calor/" data-carry>Voltar à calculadora</a></p>
+    <p class="back"><a href="/calor/" data-carry>Voltar à calculadora</a> · <a href="https://github.com/joaompfp/calor">Código no GitHub</a></p>
   </article>
 </div>
 </main>

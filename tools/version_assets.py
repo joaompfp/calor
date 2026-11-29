@@ -10,7 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
-FILES = ["style.css", "app.js", "model.js", "house-geo.js", "shared.js", "invest.js", "metodo.js"]
+MODULES = ["app.js", "model.js", "house-geo.js", "shared.js", "invest.js", "metodo.js",
+           "house-view.js", "house-shell.js", "house-objects.js", "house-flux.js"]
+FILES = ["style.css", "lab.css", *MODULES]
 PAGES = ["index.html", "metodo/index.html", "investimento/index.html"]
 PAT = re.compile(r"\?v=[0-9a-f]{10}")
 
@@ -45,20 +47,16 @@ def main():
     for name in PAGES:
         if patch(APP / name, [
             ('"/calor/style.css"', f'"/calor/style.css?v={v}"'),
+            ('"/calor/lab.css"', f'"/calor/lab.css?v={v}"'),
             ('"/calor/app.js"', f'"/calor/app.js?v={v}"'),
             ('"/calor/invest.js"', f'"/calor/invest.js?v={v}"'),
             ('"/calor/metodo.js"', f'"/calor/metodo.js?v={v}"'),
             ('"/calor/vendor/katex/katex.min.css"', f'"/calor/vendor/katex/katex.min.css?v={v}"'),
         ]):
             changed.append(name)
-    for name in ["app.js", "shared.js", "invest.js", "metodo.js"]:
-        pairs = [
-            ("from './model.js'", f"from './model.js?v={v}'"),
-            ("from './shared.js'", f"from './shared.js?v={v}'"),
-        ]
-        if name == "app.js":
-            pairs.append(("from './house-geo.js'", f"from './house-geo.js?v={v}'"))
-        if patch(APP / name, pairs):
+    imports = [(f"'./{name}'", f"'./{name}?v={v}'") for name in MODULES]
+    for name in MODULES:
+        if patch(APP / name, imports):
             changed.append(name)
     print(f"versao {v}; alterados: {', '.join(changed) or 'nada'}")
 

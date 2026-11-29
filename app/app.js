@@ -1,6 +1,6 @@
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=a9ae1d4d84';
-import { EL } from './house-geo.js?v=a9ae1d4d84';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor } from './shared.js?v=a9ae1d4d84';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=78c8d49654';
+import { EL } from './house-geo.js?v=78c8d49654';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=78c8d49654';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -15,6 +15,8 @@ let sysCool = COOL_IDS.includes(parsed.sys) ? parsed.sys : 'ac';
 const modeOf = (s) => (s.tIn - s.tOut < -0.05 ? 'cool' : s.tIn - s.tOut > 0.05 ? 'heat' : 'none');
 const sysFor = (m) => (m === 'cool' ? sysCool : sysHeat);
 
+
+const SEASON_LABEL = { heat: 'Inverno', cool: 'Verão', none: 'Exterior' };
 
 /* ---------- controlos ---------- */
 const SEASON = {
@@ -32,7 +34,7 @@ const CASA = (m) => {
       hint: cool
         ? `Zona de conforto de Verão da ISO 7730, classe B: ${ISO.sLow} a ${ISO.sHigh} °C. O topo da banda é o que gasta menos.`
         : `Zona de conforto de Inverno da ISO 7730, classe B: ${ISO.low} a ${ISO.high} °C.` },
-    { id: 'tOut', label: 'Temperatura na rua', min: -10, max: 42, step: 0.5, unit: '°C',
+    { id: 'tOut', label: 'Temperatura na rua', min: -10, max: 42, step: 0.1, unit: '°C',
       hint: cool
         ? '28,8 °C é a média das máximas de Agosto em Lisboa (IPMA, 1991-2020). Numa onda de calor, sobe aos 35.'
         : '12,3 °C é a normal de referência do IPMA para Portugal continental (1991-2020).' },
@@ -144,7 +146,11 @@ function makeCtl(c, host) {
   // painel no fim do arrasto, nao a meio, para nao matar o proprio slider.
   input.addEventListener('change', () => {
     const m = modeOf(state);
-    if (m !== uiMode) { buildControls(m); render(); }
+    if (m === uiMode) return;
+    const focused = document.activeElement === input;
+    buildControls(m);
+    render();
+    if (focused) inputs[c.id].input.focus({ preventScroll: true });
   });
   host.appendChild(row);
 }
@@ -158,6 +164,7 @@ function syncCtl(id) {
   const p = ((v - c.min) / (c.max - c.min)) * 100;
   input.style.setProperty('--p', p + '%');
   out.textContent = ctlText(c, v);
+  input.setAttribute('aria-valuetext', `${out.textContent} ${c.unit}`);
 }
 
 function makePrice(p, host) {
@@ -171,7 +178,7 @@ function makePrice(p, host) {
   const commit = () => {
     const v = parseFloat(input.value.replace(/\s/g, '').replace(',', '.'));
     if (Number.isFinite(v)) {
-      state.prices[p.key] = clamp(v, 0.0001, 1000);
+      state.prices[p.key] = limitPrice(p.key, v);
       input.value = String(state.prices[p.key]).replace('.', ',');
       render();
     } else {
@@ -191,19 +198,6 @@ function setSeason(target) {
   render();
 }
 
-function seasonBar(mode) {
-  const wrap = document.createElement('div');
-  wrap.className = 'season';
-  wrap.setAttribute('role', 'group');
-  wrap.setAttribute('aria-label', 'Estação do ano');
-  wrap.innerHTML = '<button type="button" data-season="heat">Inverno</button><button type="button" data-season="cool">Verão</button>';
-  wrap.querySelectorAll('button').forEach((b) => {
-    b.setAttribute('aria-pressed', b.dataset.season === mode ? 'true' : 'false');
-    b.addEventListener('click', () => setSeason(b.dataset.season));
-  });
-  return wrap;
-}
-
 // Reconstroi os controlos quando a estacao muda: no Verao o painel dos
 // aparelhos nao tem caldeiras nem lareiras, tem EER.
 let uiMode = null;
@@ -216,10 +210,7 @@ function buildControls(mode) {
   });
   Object.keys(inputs).forEach((k) => { if (!k.startsWith('p-')) delete inputs[k]; });
   const casa = $('#ctls-casa');
-  if (casa) {
-    casa.appendChild(seasonBar(mode));
-    CASA(mode).forEach((c) => makeCtl(c, casa));
-  }
+  if (casa) CASA(mode).forEach((c) => makeCtl(c, casa));
   ENV(mode).forEach((c) => makeCtl(c, $('#ctls-env')));
   (mode === 'cool' ? EFFC : EFF).forEach((c) => makeCtl(c, $('#ctls-eff')));
 }
@@ -227,7 +218,7 @@ function buildControls(mode) {
 buildControls(modeOf(state));
 PRICES.forEach((p) => makePrice(p, $('#prices')));
 
-// O interruptor da capa e o do painel fazem o mesmo.
+// Atalhos para os cenários de referência.
 const seasonTop = $('#seasonTop');
 if (seasonTop) {
   seasonTop.querySelectorAll('button').forEach((b) => {
@@ -235,33 +226,40 @@ if (seasonTop) {
   });
 }
 
-/* ---------- caixa fixa das variaveis ---------- */
-const dock = $('#dock');
-const dockBody = $('#dockBody');
-const dockToggle = $('#dockToggle');
-const scrim = $('#scrim');
-const setDock = (open) => {
-  dock.dataset.open = open ? 'true' : 'false';
-  dockToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  dockBody.hidden = !open;
-  if (scrim) scrim.hidden = !open;
-};
-setDock(false);
-dockToggle.addEventListener('click', () => setDock(dockBody.hidden));
-if (scrim) scrim.addEventListener('click', () => setDock(false));
-document.addEventListener('pointerdown', (e) => {
-  if (!dockBody.hidden && !dock.contains(e.target)) setDock(false);
+/* ---------- painel lateral ---------- */
+const tabs = [...document.querySelectorAll('.dock-tabs [data-pane]')];
+function openTab(id) {
+  const tab = $(id);
+  selectTab(tab);
+  tab.focus();
+}
+$('.mobile-settings').addEventListener('click', (event) => {
+  event.preventDefault();
+  openTab('#tab-casa');
 });
-const panes = [...document.querySelectorAll('.dock-tabs [data-pane]')];
-panes.forEach((b) => b.addEventListener('click', () => {
-  panes.forEach((x) => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
-  document.querySelectorAll('.dock-pane').forEach((p) => { p.hidden = p.id !== `pane-${b.dataset.pane}`; });
-}));
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !dockBody.hidden) { setDock(false); dockToggle.focus(); }
+$('#jumpResults').addEventListener('click', () => {
+  $('#sec-real').closest('details').open = true;
+  openTab('#tab-results');
 });
-const mbUp = document.querySelector('.mb-up');
-if (mbUp) mbUp.addEventListener('click', (e) => { e.preventDefault(); setDock(true); dockToggle.focus(); });
+function selectTab(tab) {
+  tabs.forEach((button) => {
+    button.setAttribute('aria-selected', String(button === tab));
+    button.tabIndex = button === tab ? 0 : -1;
+    document.getElementById(button.getAttribute('aria-controls')).hidden = button !== tab;
+  });
+  $('#dockPanes').scrollTop = 0;
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', (e) => {
+    const next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length,
+      Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    selectTab(tabs[next]);
+    tabs[next].focus();
+  });
+});
 
 /* ---------- chips ---------- */
 const chipHost = $('#chips');
@@ -341,16 +339,6 @@ shareBtn.addEventListener('click', async () => {
   setTimeout(() => { shareBtn.textContent = 'Copiar link'; shareBtn.classList.remove('done'); }, 1800);
 });
 
-const minibar = $('#minibar');
-const capa = $('#capa');
-if ('IntersectionObserver' in window && capa) {
-  new IntersectionObserver(([e]) => {
-    const past = !e.isIntersecting;
-    document.body.classList.toggle('past', past);
-    minibar.setAttribute('aria-hidden', past ? 'false' : 'true');
-  }, { threshold: 0 }).observe(capa);
-}
-
 /* ---------- desenho ---------- */
 const NS = 'http://www.w3.org/2000/svg';
 function svgEl(name, attrs) {
@@ -408,9 +396,10 @@ function drawHouse(r) {
 
   const cool = r.mode === 'cool';
   const ids = Object.keys(EL);
-  const maxW = Math.max(...ids.map((k) => Math.abs(r.losses[k])), 1);
+  const visible = r.mode === 'none' ? [] : ids.filter((k) => Math.abs(r.losses[k]) >= .5);
+  const maxW = Math.max(...visible.map((k) => Math.abs(r.losses[k])), 1);
 
-  for (const k of ids) {
+  for (const k of visible) {
     const def = EL[k];
     const v = r.losses[k];
     const w = Math.max(2.5, (22 * Math.abs(v)) / maxW);
@@ -432,6 +421,7 @@ function drawHouse(r) {
     labels.appendChild(n);
   }
 
+  $('#houseKey').textContent = visible.map((k) => `${EL[k].num} ${LOSS_NAMES[k]}`).join(' · ');
   $('#tOut').textContent = `${fmt(state.tOut, autoDec(state.tOut))} °C na rua`;
   $('#tIn').textContent = `${fmt(state.tIn, autoDec(state.tIn))} °C`;
   $('#houseCap').innerHTML = cool
@@ -680,7 +670,8 @@ function drawTypes() {
       buildControls(modeOf(state));
       PRICES.forEach((p) => { inputs['p-' + p.key].input.value = String(state.prices[p.key]).replace('.', ','); });
       render();
-      document.getElementById('capa').scrollIntoView({ behavior: 'smooth' });
+      selectTab(tabs[0]);
+      tabs[0].focus();
     });
     host.appendChild(row);
   });
@@ -808,7 +799,7 @@ function drawDeficit(r, c) {
   $('#realK').textContent = 'O défice';
   setFigs(false);
   const need = r.eSeason;
-  const needR = Math.round(need / 100) * 100;
+  const needR = Math.round(need);
   const needEur = Math.round(need * c.eurKwh);
   const real = LIT.realKwhDwelling;
   const realEur = Math.round(real * c.eurKwh);
@@ -818,6 +809,8 @@ function drawDeficit(r, c) {
   const hTxt = fmt(state.heatHrs, 0);
   const pct = need > 0 ? (100 * real) / need : 0;
 
+  $('#jumpResults').textContent = gap > 0
+    ? `Défice de aquecimento: ${fmt(gap, 0)} kWh por época` : 'Ver resultados';
   const h2 = $('#real-h');
   const lede = $('#defLede');
   const regime = r.hrs >= 24
@@ -825,16 +818,15 @@ function drawDeficit(r, c) {
     : `A casa a <b>${tTxt} °C</b> durante <b>${hTxt} h</b> por dia, <b>${fmt(r.tAvg, 1)} °C</b> em média`;
 
   if (need <= 0) {
-    h2.textContent = `A rua está acima de ${tTxt} °C: a casa não perde calor`;
-    lede.innerHTML = `Com ${fmt(state.tOut, autoDec(state.tOut))} °C na rua e ${tTxt} °C dentro, não há calor a pedir. ` +
-      `O consumo médio de ${fmt(real, 0)} kWh por ano mede-se num país onde os quartos passam o Inverno a ${fmt(LIT.tempBedroom, 1)} °C.`;
+    h2.textContent = 'Sem necessidade de aquecimento nesta época';
+    lede.innerHTML = `${regime}. Os ganhos e as condições escolhidas cobrem a necessidade calculada.`;
   } else if (gap <= 0) {
-    h2.textContent = `A esta temperatura a casa pede ${fmt(needR, 0)} kWh, menos do que o país gasta`;
-    lede.innerHTML = `${regime}: <b>${fmt(needR, 0)} kWh</b> por época, contra os <b>${fmt(real, 0)} kWh</b> do consumo médio. Não há défice com estas variáveis.`;
+    h2.textContent = 'Necessidade abaixo do consumo médio';
+    lede.innerHTML = `${regime}: <b>${fmt(needR, 0)} kWh</b> por época, face aos <b>${fmt(real, 0)} kWh</b> do consumo médio em Portugal.`;
   } else {
     h2.innerHTML = `Faltam <span id="defKwh">${fmt(gap, 0)}</span> kWh, ou <span id="defEur">${fmt(gapEur, 0)}</span> €, para esta casa ter conforto`;
     lede.innerHTML = `${regime}: <b>${fmt(needR, 0)} kWh</b> por época. ` +
-      `O consumo médio por alojamento, medido em Portugal, é <b>${fmt(real, 0)} kWh</b>. O que falta é o défice.`;
+      `Em Portugal gastam-se em média <b>${fmt(real, 0)} kWh</b> por alojamento, cerca de <b>${fmt(pct, 1)}%</b> do calor que este cenário pede para atingir <b>${tTxt} °C</b>.`;
   }
 
   setLedger({
@@ -845,9 +837,8 @@ function drawDeficit(r, c) {
   });
 
   $('#defNote').innerHTML =
-    `Euros à fonte escolhida: <b>${c.name}</b>, ${fmt(c.eurKwh, 4)} € por kWh útil. ` +
-    `O consumo médio por alojamento cobre <b>${fmt(pct, 1)}%</b> do que a casa pede; o resto é o défice. ` +
-    `Aquecer uma sala de cada vez, como faz a maioria, é o que dá os ${fmt(LIT.tempBedroom, 1)} °C medidos nos quartos.`;
+    `Comparação indicativa: o estudo mede energia final e o modelo estima calor útil. ` +
+    `Valores em euros ao custo de <b>${c.name}</b>: ${fmt(c.eurKwh, 4)} € por kWh de calor.`;
 }
 
 // No Verao o deficit nao se mede contra um consumo: mede-se contra quem tem
@@ -860,7 +851,9 @@ function drawCoolDeficit(r, c) {
   const tTxt = fmt(state.tIn, autoDec(state.tIn));
   const tOutTxt = fmt(state.tOut, autoDec(state.tOut));
   const hTxt = fmt(r.hrs, 0);
-
+  const gap = Math.max(0, r.tEq - state.tIn);
+  $('#jumpResults').textContent = gap > 0
+    ? `Sem ar condicionado: ${fmt(gap, 1)} °C acima do alvo` : 'Ver resultados de arrefecimento';
   $('#real-h').textContent =
     `Arrefecer esta casa pede ${fmt(needR, 0)} kWh e ${fmt(needEur, 0)} € por Verão`;
   $('#defLede').innerHTML =
@@ -870,8 +863,8 @@ function drawCoolDeficit(r, c) {
   setLedger({
     k1: 'Sem aparelho, a casa estabiliza a', v1: fmt(r.tEq, 1), u1: '°C',
     s1: '',
-    k2: 'Conforto, topo da ISO 7730', v2: fmt(state.tIn, autoDec(state.tIn)), u2: '°C', s2: '',
-    k3: 'Falta baixar', v3: fmt(r.tEq - state.tIn, 1), u3: '°C',
+    k2: 'Temperatura pretendida', v2: fmt(state.tIn, autoDec(state.tIn)), u2: '°C', s2: '',
+    k3: 'Falta baixar', v3: fmt(gap, 1), u3: '°C',
     s3: `${fmt(needR, 0)} kWh · ${fmt(needEur, 0)} €`,
     ops: true,
   });
@@ -896,18 +889,16 @@ function render() {
   const hrs = state.heatHrs;
   const tTxt = fmt(state.tIn, autoDec(state.tIn));
   const oTxt = fmt(state.tOut, autoDec(state.tOut));
-  $('#h1Verb').textContent = cool ? 'Arrefecer' : hrs >= 24 ? 'Manter' : 'Aquecer';
-  $('#h1Ti').textContent = tTxt;
-  $('#h1Hrs').textContent = fmt(hrs, 0);
-  $('#h1HrsWrap').hidden = false;
-  $('#eurMonth').textContent = fmt(c.eurMonth, 0);
-
-  const base = `Moradia de ${fmt(state.area, 0)} m² úteis num piso, construção anterior a 1990, ${tTxt} °C dentro e ${oTxt} °C na rua.`;
-  $('#deck').textContent = cool
-    ? `${base} A rua está mais quente do que a casa, por isso o calor entra e há que o tirar. A conta supõe a casa toda à mesma temperatura, ${fmt(hrs, 0)} h por dia.`
-    : hrs >= 24
-      ? `${base} O valor de partida. A conta supõe a casa toda à mesma temperatura, 24 h por dia.`
-      : `${base} A conta supõe a casa toda à mesma temperatura, ${fmt(hrs, 0)} h por dia; nas restantes, arrefece.`;
+  $('#monthlyLabel').textContent = `Custo estimado de ${cool ? 'arrefecimento' : 'aquecimento'}`;
+  const month = fmt(c.eurMonth, 0);
+  $('#eurMonth').textContent = month;
+  $('#mobileCost').textContent = ` · ${month} €/mês`;
+  $('#stageArea').textContent = `Moradia · ${fmt(state.area, 0)} m² úteis`;
+  $('#sceneMode').textContent = SEASON_LABEL[mode];
+  $('#sceneOut').textContent = `${oTxt} °C`;
+  $('#sceneIn').textContent = `${tTxt} °C`;
+  $('#modelFrame').dataset.mode = mode;
+  $('#deck').textContent = `Casa inteira a ${tTxt} °C durante ${fmt(hrs, 0)} h/dia.`;
 
   const note = $('#avgNote');
   if (hrs < 24 && (r.heating || cool)) {
@@ -930,9 +921,6 @@ function render() {
   $('#heroSysRate').textContent = `${fmt(c.eurKwh, 4)} € por kWh ${cool ? 'de frio' : 'útil'}`;
   $('#eurDay').textContent = fmt(c.eurDay, 2);
   $('#eurSeason').textContent = fmt(c.eurSeason, 0);
-  $('#mbSys').textContent = c.name;
-  $('#mbDay').textContent = fmt(c.eurDay, 2);
-  $('#mbMonth').textContent = fmt(c.eurMonth, 0);
   $('#qLabel').textContent = cool
     ? 'Potência a tirar'
     : hrs >= 24 ? 'Potência a fornecer' : 'Potência média no período';
@@ -969,20 +957,20 @@ function render() {
 
   [...chipHost.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.sys === c.id ? 'true' : 'false'));
   document.querySelectorAll('[data-season]').forEach((b) => {
-    b.setAttribute('aria-pressed', b.dataset.season === (cool ? 'cool' : 'heat') ? 'true' : 'false');
+    b.setAttribute('aria-pressed', String(b.dataset.season === mode));
   });
 
   const priceNote = $('#priceNote');
   if (priceNote) {
     priceNote.textContent = cool
-      ? 'O preço que conta é o do kWh de calor tirado de casa, não o do kWh comprado.'
-      : 'O preço que conta não é o do kWh comprado, mas o do kWh que chega a casa como calor.';
+      ? 'O custo de remover calor depende do preço da electricidade e da eficiência do aparelho.'
+      : 'Os preços aqui são por unidade comprada. O custo do calor entregue depende do rendimento do aparelho.';
   }
   const effNote = $('#effNote');
   if (effNote) {
     effNote.textContent = cool
-      ? 'No Verão a bomba de calor trabalha ao contrário: em vez de trazer calor da rua, tira-o de casa e atira-o para fora. Gasta electricidade para mover calor, não para o produzir, e por isso tira mais de um kWh por cada kWh que compra.'
-      : 'Uma bomba de calor não queima nada: tira calor ao ar de fora e entrega-o dentro de casa. Por isso dá mais de um kWh de calor por cada kWh de electricidade, e o rendimento passa dos 100%.';
+      ? 'No Verão, a bomba de calor retira calor da casa e liberta-o na rua. O EER indica quantos kWh de calor retira por cada kWh de electricidade.'
+      : 'No Inverno, a bomba de calor capta calor do ar exterior e transfere-o para dentro de casa. O COP indica quantos kWh de calor entrega por cada kWh de electricidade.';
   }
 
   const footExcl = $('#footExcl');
@@ -996,13 +984,13 @@ function render() {
     footNorm.innerHTML = cool
       ? `<b>Normas.</b> ISO 7730 para a zona de conforto de Verão (${ISO.sLow} a ${ISO.sHigh} °C, topo usado), ISO 13790 para os ganhos e a inércia. `
         + `Verão de referência: ${fmt(COOL.tOutRef, 1)} °C, a média das máximas de Agosto em Lisboa, ${COOL.days} dias, e 3,0 kWh/m² por dia de sol num plano vertical (PVGIS).`
-      : `<b>Normas.</b> ISO 7730 para a zona de conforto (${ISO.low} a ${ISO.high} °C, limite inferior usado), ISO 13790 para os ganhos internos e a inércia. Inverno de referência: <span id="ftHdd">${fmt(state.hdd18, 0)}</span> graus-dia base 18 em <span id="ftDays">${fmt(DEFAULTS.days, 0)}</span> dias, um Inverno como o do Porto.`;
+      : `<b>Normas.</b> ISO 7730 para a zona de conforto (${ISO.low} a ${ISO.high} °C, limite inferior usado), ISO 13790 para os ganhos internos e a inércia. Inverno de referência: <span id="ftHdd">${fmt(state.hdd18, 0)}</span> graus-dia base 18 em <span id="ftDays">${fmt(DEFAULTS.days, 0)}</span> dias, referência para climas mais frios em Portugal.`;
   }
   const footMethod = $('#footMethod');
   if (footMethod) {
     footMethod.textContent = cool
-      ? 'Condução (U · A · Δθ) e ventilação (0,34 · n · V · Δθ) a favor, sol pelos vidros e telhado contra, menos o chão, que a 14 °C arrefece a casa. Regime periódico com H horas de aparelho por dia.'
-      : 'Transmissão (U · A · Δθ) mais ventilação (0,34 · n · V · Δθ), com pontes térmicas a 10% da transmissão. Regime periódico com H horas de aquecimento por dia.';
+      ? `Balanço de calor pela envolvente e ventilação, com ganhos solares. Arrefecimento durante ${fmt(hrs, 0)} h/dia.`
+      : `Perdas pela envolvente e ventilação. Pontes térmicas a ${fmt(state.tbShare * 100, 0)}% da transmissão. Aquecimento durante ${fmt(hrs, 0)} h/dia.`;
   }
 
   const key = presetKey(state);
@@ -1021,6 +1009,7 @@ function render() {
       : `<span><b>Época</b><i>${fmt(state.hdd18, 0)} GD</i></span>`}`;
 
   drawHouse(r);
+  updatePreview(r, c);
   drawLosses(r);
   drawEquiv(r);
   drawTypes();
@@ -1031,7 +1020,21 @@ function render() {
 
 function syncURL() {
   const base = location.pathname.endsWith('/') ? location.pathname : `${location.pathname}/`;
-  history.replaceState(null, '', `${base}?${queryFor(state, sysFor(modeOf(state)))}`);
+  const system = sysFor(modeOf(state));
+  history.replaceState(null, '', `${base}?${queryFor(state, system)}${location.hash}`);
+  carryLinks(state, system);
+}
+
+let preview;
+let previewData;
+function updatePreview(result, system) {
+  previewData = { state: { ...state }, result, system, baseline: DEFAULTS };
+  preview?.update(previewData);
 }
 
 render();
+// O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
+import('./house-view.js?v=78c8d49654').then(({ mountHouse }) => {
+  preview = mountHouse($('#houseFigure'));
+  preview?.update(previewData);
+}).catch((error) => console.info('Vista 2D disponível:', error.message));

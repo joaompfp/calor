@@ -4,9 +4,7 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
-![Página 1, calculadora no caso base](placa10.png)
-
-![Ficha técnica com equações e volume de controlo](ficha.png)
+A calculadora abre com uma maquete de uma moradia. O corte e o exterior são interactivos. A vista reage ao Verão, à protecção solar, ao isolamento e ao aparelho seleccionado. O painel apresenta o custo e a diferença face ao consumo médio. A maquete é ilustrativa; os valores saem do modelo térmico. Sem WebGL2, a calculadora mantém o corte 2D.
 
 ## O que a página responde
 
@@ -26,17 +24,21 @@ python3 calc.py --fixture        # reescreve app/expected.json
 node app/test_model.mjs          # paridade Python/JS
 ```
 
-Para ver a app local, servir `app/` a partir de `/calor` (os caminhos são absolutos):
+Para abrir a app local, servir `app/` no caminho `/calor/`:
 
+```bash
+site=$(mktemp -d) && ln -s "$PWD/app" "$site/calor" && python3 -m http.server --bind 127.0.0.1 --directory "$site" 8791
 ```
-mkdir -p /tmp/site && ln -s "$PWD/app" /tmp/site/calor
-cd /tmp/site && python3 -m http.server 8791
-```
+
+A calculadora abre em http://127.0.0.1:8791/calor/. O teste `python3 tools/check_house.py` usa um servidor temporário próprio. Requer Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
+
+Three.js 0.183.2 (MIT) está em `app/vendor/three-0.183.2/`, com os módulos `build/three.module.min.js` e `build/three.core.min.js` do pacote npm.
 
 Publicar no site Hugo de produção:
 
 ```
-./publish.sh                     # SITE=/outra/pasta se for outro sítio
+npm install --prefix tools --no-save --no-package-lock --ignore-scripts katex@0.19.1 && ./publish.sh
+# SITE=/outra/pasta ./publish.sh para outro destino
 ```
 
 O `publish.sh` regenera a página método, versiona os assets com hash de conteúdo, corre o teste de paridade e copia para `static/calor/` e `public/calor/`.
@@ -55,7 +57,11 @@ app/test_model.mjs    teste de paridade
 gen_metodo.py         gera app/metodo/index.html (equações em KaTeX)
 tools/gen_house.py    desenha o corte da casa em SVG
 tools/version_assets.py  mete hash do conteúdo nos URLs de CSS e JS
-tools/check_app.py    auditoria headless: consola, overflow, valores
+app/house-view.js     câmara, interacção e actualização da vista 3D
+app/house-flux.js     setas e legenda dos fluxos na maquete
+app/house-shell.js    envolvente e acabamentos da maquete
+app/house-objects.js  mobiliário, aparelhos e texturas
+tools/check_house.py  teste de navegador: 3D, 2D, navegação e layout
 publish.sh            build e publicação
 ```
 

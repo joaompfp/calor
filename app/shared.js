@@ -1,7 +1,7 @@
 // Estado, formato e endereco partilhados pelas tres paginas.
 // A calculadora, o metodo e o investimento leem a mesma query string.
 
-import { DEFAULTS } from './model.js?v=a9ae1d4d84';
+import { COOL_SOURCES, DEFAULTS, SOURCE_DEFS } from './model.js?v=78c8d49654';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -31,6 +31,16 @@ export function hoursPhrase(h) {
   return `${word(days)} ${days === 1 ? 'dia' : 'dias'} e ${word(hours)} ${hours === 1 ? 'hora' : 'horas'}`;
 }
 
+const PRICE_FIELDS = {
+  el: ['pel', 0.01, 1], gas: ['pgas', 0.01, 1], wood: ['pwood', 0.01, 2],
+  pellet: ['ppel', 0.01, 2], butane: ['pbut', 5, 150],
+};
+
+export function limitPrice(key, value) {
+  const [, min, max] = PRICE_FIELDS[key];
+  return clamp(value, min, max);
+}
+
 const num = (params, k, def) => {
   const v = parseFloat(String(params.get(k) ?? '').replace(',', '.'));
   return Number.isFinite(v) ? v : def;
@@ -45,6 +55,7 @@ export function parseState(search) {
     tIn: clamp(num(params, 'ti', DEFAULTS.tIn), 10, 30),
     tOut: clamp(num(params, 'to', DEFAULTS.tOut), -10, 42),
     ach: clamp(num(params, 'ach', DEFAULTS.ach), 0, 3),
+    tbShare: clamp(num(params, 'tb', DEFAULTS.tbShare), 0, 0.25),
     hdd18: clamp(num(params, 'hdd', DEFAULTS.hdd18), 400, 3000),
     occupants: clamp(num(params, 'occ', DEFAULTS.occupants), 0, 6),
     heatHrs: clamp(num(params, 'h', DEFAULTS.heatHrs), 2, 24),
@@ -62,13 +73,8 @@ export function parseState(search) {
     effPellet: clamp(num(params, 'ep', DEFAULTS.effPellet), 0.4, 0.98),
     effBut: clamp(num(params, 'eb', DEFAULTS.effBut), 0.4, 0.98),
     effFire: clamp(num(params, 'ef', DEFAULTS.effFire), 0.02, 0.4),
-    prices: {
-      el: clamp(num(params, 'pel', DEFAULTS.prices.el), 0.01, 1),
-      gas: clamp(num(params, 'pgas', DEFAULTS.prices.gas), 0.01, 1),
-      wood: clamp(num(params, 'pwood', DEFAULTS.prices.wood), 0.01, 2),
-      pellet: clamp(num(params, 'ppel', DEFAULTS.prices.pellet), 0.01, 2),
-      butane: clamp(num(params, 'pbut', DEFAULTS.prices.butane), 5, 150),
-    },
+    prices: Object.fromEntries(Object.entries(PRICE_FIELDS).map(([key, [param]]) =>
+      [key, limitPrice(key, num(params, param, DEFAULTS.prices[key]))])),
   };
   const sys = params.get('sys') || 'el';
   return { state, sys };
@@ -86,6 +92,7 @@ export function queryFor(state, sys) {
   p.set('uf', state.uFloor);
   p.set('uwin', state.uWin);
   p.set('ach', state.ach);
+  p.set('tb', state.tbShare);
   p.set('hdd', state.hdd18);
   p.set('occ', state.occupants);
   p.set('cop', state.cop);
@@ -98,11 +105,7 @@ export function queryFor(state, sys) {
   p.set('ep', state.effPellet);
   p.set('eb', state.effBut);
   p.set('ef', state.effFire);
-  p.set('pel', state.prices.el);
-  p.set('pgas', state.prices.gas);
-  p.set('pwood', state.prices.wood);
-  p.set('ppel', state.prices.pellet);
-  p.set('pbut', state.prices.butane);
+  for (const [key, [param]] of Object.entries(PRICE_FIELDS)) p.set(param, state.prices[key]);
   p.set('sys', sys);
   return p.toString();
 }
@@ -117,7 +120,8 @@ export function changesFromBase(s) {
   if (Math.abs(s.occupants - DEFAULTS.occupants) > 1e-9) d.push(`${fmt(s.occupants, autoDec(s.occupants))} ocupantes`);
   if (Math.abs(s.winM2 - DEFAULTS.winM2) > 1e-9) d.push(`${fmt(s.winM2, 1)} m² de janelas`);
   const env = s.uWall !== DEFAULTS.uWall || s.uRoof !== DEFAULTS.uRoof
-    || s.uFloor !== DEFAULTS.uFloor || s.uWin !== DEFAULTS.uWin || s.ach !== DEFAULTS.ach;
+    || s.uFloor !== DEFAULTS.uFloor || s.uWin !== DEFAULTS.uWin || s.ach !== DEFAULTS.ach
+    || s.tbShare !== DEFAULTS.tbShare;
   if (env) d.push('outra envolvente');
   if (Math.abs(s.cop - DEFAULTS.cop) > 1e-9) d.push(`COP ${fmt(s.cop, 1)}`);
   if (Math.abs(s.shade - DEFAULTS.shade) > 1e-9) d.push(`sol a ${fmt(s.shade * 100, 0)}%`);
@@ -143,15 +147,18 @@ export function bind(host, values) {
 }
 
 // Caixa que avisa quando a pagina segue uma casa diferente da de partida.
-export function drawConfig(host, s) {
+export function drawConfig(host, s, sys) {
   if (!host) return;
   const diff = changesFromBase(s);
+  const sources = s.tOut - s.tIn > 0.05 ? COOL_SOURCES : SOURCE_DEFS;
+  const selected = sources.find(({ id }) => id === sys);
+  if (selected && sys !== 'el') diff.push(selected.name);
   host.hidden = diff.length === 0;
   if (!diff.length) return;
   const txt = host.querySelector('[data-cfg]');
   if (txt) txt.textContent = diff.join(' · ');
   const link = host.querySelector('a');
-  if (link) link.href = `/calor/?${queryFor(s, 'el')}`;
+  if (link) link.href = `/calor/?${queryFor(s, sys)}`;
 }
 
 // Mantem a configuracao nos links entre as tres paginas.

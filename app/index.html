@@ -12,10 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/calor/style.css?v=a9ae1d4d84">
+<link rel="stylesheet" href="/calor/style.css?v=78c8d49654">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/calor/lab.css?v=78c8d49654">
 </head>
-<body>
+<body class="lab">
 
 <header class="site-header">
   <nav class="nav container">
@@ -31,30 +32,35 @@
 <nav class="subnav" aria-label="Calculadora do calor">
   <div class="wrap subnav-in">
     <a href="/calor/" class="on" aria-current="page">Calculadora</a>
-    <a href="/calor/metodo/">Método</a>
-    <a href="/calor/investimento/">Investimento</a>
+    <a href="/calor/metodo/" data-carry>Método</a>
+    <a href="/calor/investimento/" data-carry>Investimento</a>
   </div>
 </nav>
 
-<main id="main">
-<div class="wrap">
 
-  <header class="capa" id="capa">
-    <div class="capa-grid">
-      <div class="capa-txt">
-        <p class="eyebrow">Calculadora · Portugal · 2026</p>
-        <h1><span id="h1Verb">Manter</span> a casa toda a <span id="h1Ti">20</span> °C<span id="h1HrsWrap">, <span id="h1Hrs">24</span> h por dia</span>, custa <span class="h1-num"><b id="eurMonth">549</b> <i>€ por mês</i></span></h1>
-        <p class="deck" id="deck">Moradia de 80 m² úteis num piso, construção anterior a 1990, 20 °C dentro e 12,3 °C na rua, o valor de partida. A casa toda, 24 h por dia.</p>
-        <div class="season season-top" role="group" aria-label="Estação do ano" id="seasonTop">
+<main class="wrap lab-main" id="main">
+  <div class="lab-layout">
+    <div class="lab-stage" id="capa">
+      <header class="lab-intro">
+        <p class="eyebrow">Conforto térmico em Portugal</p>
+        <h1>Quanto custa aquecer ou arrefecer a casa?</h1>
+      </header>
+      <a class="mobile-settings" href="#dock">Configurar a casa <span id="mobileCost"></span></a>
+      <div class="scene-top">
+        <span id="stageArea">Moradia · 80 m² úteis</span>
+        <div class="season" role="group" aria-label="Estação do ano" id="seasonTop">
           <button type="button" data-season="heat">Inverno</button>
           <button type="button" data-season="cool">Verão</button>
         </div>
-        <p class="hero-note" id="avgNote" hidden></p>
       </div>
-
-      <figure class="capa-house">
+      <figure class="capa-house" id="houseFigure">
+        <div class="model-frame" id="modelFrame">
+          <div class="model-weather"><span id="sceneMode">Inverno</span><b id="sceneOut">12,3 °C</b><small>Rua</small></div>
+          <div class="model-weather model-inside"><span>Interior</span><b id="sceneIn">20 °C</b><small>Temperatura alvo</small></div>
+          <div id="modelCanvas" class="model-canvas" role="img" aria-label="Maquete interactiva de uma moradia" hidden></div>
+          <div id="modelBadges" class="model-badges" aria-hidden="true" hidden></div>
         <!-- CASA:INICIO -->
-        <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte de uma casa de um piso com seis setas de perdas">
+        <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte da moradia com os fluxos de calor">
           <defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
 <rect x="60" y="470.0" width="780" height="46" fill="url(#soil)" opacity="0.5"/>
 <line x1="60.0" y1="470.0" x2="840.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.6"/>
@@ -107,10 +113,56 @@
           <g id="labels"></g>
         </svg>
         <!-- CASA:FIM -->
-        <figcaption id="houseCap">Perdas de agora, antes dos ganhos internos. 1 telhado, 2 paredes, 3 janelas, 4 chão, 5 ar, 6 pontes térmicas.</figcaption>
+        </div>
+        <div class="model-tools" id="modelTools" hidden>
+          <div class="view-choices" role="group" aria-label="Vista da casa">
+            <button type="button" data-view="cut" aria-pressed="true">Corte</button>
+            <button type="button" data-view="whole" aria-pressed="false">Exterior</button>
+          </div>
+          <button type="button" id="modelFlux" aria-pressed="false" aria-controls="modelLegend">Fluxos de calor</button>
+          <button type="button" id="modelRotate" aria-label="Rodar a casa">Rodar</button>
+        </div>
+        <ol id="modelLegend" class="model-legend" hidden aria-label="Potência dos fluxos"></ol>
+        <figcaption>
+          <span id="houseCap">Fluxos de calor na casa.</span>
+          <span id="modelStatus" hidden></span>
+          <span id="houseKey"></span>
+        </figcaption>
       </figure>
     </div>
-
+    <aside class="lab-panel dock" id="dock" aria-label="Calculadora">
+      <header class="panel-head">
+        <p class="panel-k" id="monthlyLabel">Custo estimado de aquecimento</p>
+        <div class="panel-price" aria-live="off"><b id="eurMonth">549</b> €<span> / mês</span></div>
+        <p class="panel-meta" id="dockSum">80 m² · 20 °C · Electricidade</p>
+        <p class="panel-deck" id="deck"></p>
+        <p class="hero-note" id="avgNote" hidden></p>
+        <div class="panel-links">
+          <button type="button" class="panel-gap" id="jumpResults" aria-controls="pane-results">Ver resultados</button>
+          <a class="back-house" href="#modelFrame">Ver casa</a>
+        </div>
+      </header>
+      <div class="dock-tabs" role="tablist" aria-label="Configuração e resultados">
+        <button type="button" role="tab" data-pane="casa" id="tab-casa" aria-selected="true" aria-controls="pane-casa">Casa</button>
+        <button type="button" role="tab" data-pane="env" id="tab-env" aria-selected="false" aria-controls="pane-env" tabindex="-1">Isolamento</button>
+        <button type="button" role="tab" data-pane="apar" id="tab-apar" aria-selected="false" aria-controls="pane-apar" tabindex="-1">Aparelhos</button>
+        <button type="button" role="tab" data-pane="results" id="tab-results" aria-selected="false" aria-controls="pane-results" tabindex="-1">Resultados</button>
+      </div>
+      <div class="dock-panes" id="dockPanes">
+      <section class="dock-pane" id="pane-casa" role="tabpanel" aria-labelledby="tab-casa">
+        <div id="ctls-casa"></div>
+      </section>
+      <section class="dock-pane" id="pane-env" role="tabpanel" aria-labelledby="tab-env" hidden>
+        <p class="dock-note" id="uNote">O U mede o calor que foge por cada m² e por cada grau de diferença.</p>
+        <div class="presets" role="group" aria-label="Estado da envolvente">
+          <button type="button" data-preset="hoje">Hoje</button>
+          <button type="button" data-preset="meio">Telhado e vidro</button>
+          <button type="button" data-preset="reab">Reabilitação</button>
+        </div>
+        <p class="preset-note" id="presetNote"></p>
+        <div id="ctls-env"></div>
+      </section>
+      <section class="dock-pane" id="pane-apar" role="tabpanel" aria-labelledby="tab-apar" hidden>
     <div class="fonte">
       <div class="fonte-top">
         <span class="fonte-k" id="fonteK">Fonte de calor</span>
@@ -121,18 +173,29 @@
       <p class="fonte-src" id="srcNote"></p>
     </div>
 
+        <details class="lab-detail"><summary>Rendimento dos aparelhos</summary>
+        <p class="dock-note" id="effNote">Uma bomba de calor não queima nada: tira calor ao ar de fora e entrega-o dentro de casa. Por isso dá mais de um kWh de calor por cada kWh de electricidade, e o rendimento passa dos 100%.</p>
+        <div id="ctls-eff"></div>
+        <p class="dock-note">Quem queima combustível perde parte pela chaminé. Um radiador eléctrico não perde nada: fica nos 100%.</p>
+        </details>
+        <details class="lab-detail"><summary>Preços da energia</summary>
+          <div id="prices"></div>
+          <p class="dock-note" id="priceNote"></p>
+        </details>
+      </section>
+
+        <section class="dock-pane" id="pane-results" role="tabpanel" aria-labelledby="tab-results" tabindex="0" hidden>
     <ul class="stats">
       <li><span class="k" id="qLabel">Potência a fornecer</span><span class="v"><b id="qNet">3,62</b> kW</span></li>
       <li><span class="k" id="sDayK">Por dia</span><span class="v"><b id="eDay">86,9</b> kWh · <b id="eurDay">18,29</b> €</span></li>
       <li><span class="k" id="sSeasonK">Época de aquecimento</span><span class="v"><b id="eSeason">19,9</b> MWh · <b id="eurSeason">4 182</b> €</span></li>
       <li><span class="k" id="sM2K">Por m² na época</span><span class="v"><b id="eM2">248</b> kWh</span></li>
     </ul>
-  </header>
-
-  <section class="real" id="sec-real" aria-labelledby="real-h">
+  <details class="lab-detail" open><summary>Défice de conforto</summary>
+<section class="real" id="sec-real" aria-labelledby="real-h">
     <p class="real-k" id="realK">O défice</p>
-    <h2 id="real-h">Faltam <span id="defKwh">18 500</span> kWh, ou <span id="defEur">3 881</span> €, para esta casa ter conforto</h2>
-    <p class="def-lede" id="defLede">A casa toda a <b>20 °C</b>, <b>24 h</b> por dia: <b>19 900 kWh</b> por época. O consumo médio medido em Portugal é <b>1 430 kWh</b>. O que falta é o défice.</p>
+    <h2 id="real-h">Necessidade de aquecimento</h2>
+    <p class="def-lede" id="defLede"></p>
     <div class="ledger" id="ledger">
       <div class="lg">
         <span class="lg-k" id="lgK1">A casa pede</span>
@@ -165,8 +228,10 @@
     <p class="ldelta" id="ldelta"></p>
     <p class="lnote" id="lnote"></p>
   </section>
+</details>
 
-  <section class="sec" id="sec-perdas">
+  <details class="lab-detail"><summary>Fluxos de calor</summary>
+<section class="sec" id="sec-perdas">
     <div class="sec-head">
       <span class="sec-n">01</span>
       <h2 id="lossH">Por onde sai o calor</h2>
@@ -178,8 +243,10 @@
     </div>
     <p class="leaksum" id="leakSum"></p>
   </section>
+</details>
 
-  <section class="sec" id="sec-units">
+  <details class="lab-detail"><summary>Equivalências</summary>
+<section class="sec" id="sec-units">
     <div class="sec-head">
       <span class="sec-n">02</span>
       <h2>Noutras unidades</h2>
@@ -206,8 +273,10 @@
       </div>
     </div>
   </section>
+</details>
 
-  <section class="sec" id="sec-tipos">
+  <details class="lab-detail"><summary>Casas-tipo</summary>
+<section class="sec" id="sec-tipos">
     <div class="sec-head">
       <span class="sec-n">03</span>
       <h2>Casas-tipo</h2>
@@ -220,8 +289,10 @@
     </div>
     <p class="types-note" id="typesNote">30,2% dos alojamentos não usam aquecimento (Censos 2021; mede o uso declarado, não o equipamento). Nesses, a conta é zero e a casa fica pelos 15 a 17 °C medidos. Num apartamento de piso intermédio, com duas fachadas e sem telhado nem chão expostos, a perda cai <span id="flatNote">64</span>%.</p>
   </section>
+</details>
 
-  <section class="sec" id="sec-hipoteses">
+  <details class="lab-detail"><summary>Hipóteses</summary>
+<section class="sec" id="sec-hipoteses">
     <div class="sec-head">
       <span class="sec-n">04</span>
       <h2>Hipóteses</h2>
@@ -242,8 +313,10 @@
       </div>
     </div>
   </section>
+</details>
 
-  <section class="sec" id="sec-rel">
+  <details class="lab-detail"><summary>Outras calculadoras</summary>
+<section class="sec" id="sec-rel">
     <div class="sec-head">
       <span class="sec-n">05</span>
       <h2>Relacionados</h2>
@@ -293,12 +366,13 @@
         </a>
       </li>
     </ul>
-    <p class="rel-note">Aqui as perdas estão separadas por elemento, as equações estão à vista e os preços são editáveis. O método completo, com a casa de partida e as fontes, está em <a href="/calor/metodo/">Como se calcula</a>.</p>
+    <p class="rel-note">Aqui as perdas estão separadas por elemento, as equações estão à vista e os preços são editáveis. O método completo, com a casa de partida e as fontes, está em <a href="/calor/metodo/" data-carry>Como se calcula</a>.</p>
   </section>
+</details>
 
   <footer class="foot">
     <div>
-      <p><b>Método.</b> <span id="footMethod">Transmissão (U · A · Δθ) mais ventilação (0,34 · n · V · Δθ), com pontes térmicas a 10% da transmissão. Regime periódico com H horas de aquecimento por dia.</span> Equações, tabelas e limites em <a href="/calor/metodo/">Como se calcula</a>.</p>
+      <p><b>Método.</b> <span id="footMethod">Transmissão (U · A · Δθ) mais ventilação (0,34 · n · V · Δθ), com pontes térmicas a 10% da transmissão. Regime periódico com H horas de aquecimento por dia.</span> Equações, tabelas e limites em <a href="/calor/metodo/" data-carry>Como se calcula</a>.</p>
       <p id="footExcl"><b>Não inclui</b> águas quentes, termos fixos, custo dos equipamentos nem ganhos solares.</p>
     </div>
     <div>
@@ -308,68 +382,19 @@
     </div>
   </footer>
 
-  <p class="colophon">Estimativas, não uma factura. Fonte dos números: <a href="/calor/metodo/">o modelo</a>, aberto e reproduzível.</p>
+  <p class="colophon">Estimativas de consumo. <a href="/calor/metodo/" data-carry>Método de cálculo</a>.</p>
 
-</div>
+        </section>
+      </div>
+      <div class="dock-act">
+        <button type="button" id="share">Copiar link</button>
+        <button type="button" id="reset">Repor valores</button>
+      </div>
+    </aside>
+  </div>
+  <p class="source-link"><a href="https://github.com/joaompfp/calor">Código no GitHub</a></p>
 </main>
-
-<div class="scrim" id="scrim" hidden></div>
-
-<aside class="dock" id="dock" aria-label="Variáveis da casa">
-  <button type="button" class="dock-head" id="dockToggle" aria-expanded="false" aria-controls="dockBody">
-    <span class="dock-ico" aria-hidden="true">⚙</span>
-    <span class="dock-k">Muda a casa</span>
-    <span class="dock-caret" aria-hidden="true">▴</span>
-    <span class="dock-sum" id="dockSum">80 m² · 20 °C · Radiador</span>
-  </button>
-  <div class="dock-body" id="dockBody" hidden>
-    <div class="dock-tabs" role="tablist" aria-label="Grupos de variáveis">
-      <button type="button" role="tab" data-pane="casa" id="tab-casa" aria-selected="true" aria-controls="pane-casa"><span aria-hidden="true">⌂</span> Casa</button>
-      <button type="button" role="tab" data-pane="env" id="tab-env" aria-selected="false" aria-controls="pane-env"><span aria-hidden="true">▤</span> Envolvente</button>
-      <button type="button" role="tab" data-pane="precos" id="tab-precos" aria-selected="false" aria-controls="pane-precos"><span aria-hidden="true">€</span> Preços</button>
-      <button type="button" role="tab" data-pane="apar" id="tab-apar" aria-selected="false" aria-controls="pane-apar"><span aria-hidden="true">η</span> Aparelhos</button>
-    </div>
-    <div class="dock-panes" id="dockPanes">
-      <section class="dock-pane" id="pane-casa" role="tabpanel" aria-labelledby="tab-casa">
-        <div id="ctls-casa"></div>
-      </section>
-      <section class="dock-pane" id="pane-env" role="tabpanel" aria-labelledby="tab-env" hidden>
-        <p class="dock-note" id="uNote">O U mede o calor que foge por cada m² e por cada grau de diferença.</p>
-        <div class="presets" role="group" aria-label="Estado da envolvente">
-          <button type="button" data-preset="hoje">Hoje</button>
-          <button type="button" data-preset="meio">Telhado e vidro</button>
-          <button type="button" data-preset="reab">Reabilitação</button>
-        </div>
-        <p class="preset-note" id="presetNote"></p>
-        <div id="ctls-env"></div>
-      </section>
-      <section class="dock-pane" id="pane-precos" role="tabpanel" aria-labelledby="tab-precos" hidden>
-        <div id="prices"></div>
-        <p class="dock-note" id="priceNote">O preço que conta não é o do kWh comprado, mas o do kWh que chega a casa como calor.</p>
-      </section>
-      <section class="dock-pane" id="pane-apar" role="tabpanel" aria-labelledby="tab-apar" hidden>
-        <p class="dock-note" id="effNote">Uma bomba de calor não queima nada: tira calor ao ar de fora e entrega-o dentro de casa. Por isso dá mais de um kWh de calor por cada kWh de electricidade, e o rendimento passa dos 100%.</p>
-        <div id="ctls-eff"></div>
-        <p class="dock-note">Quem queima combustível perde parte pela chaminé. Um radiador eléctrico não perde nada: fica nos 100%.</p>
-      </section>
-    </div>
-    <div class="dock-act">
-      <button type="button" id="share"><span aria-hidden="true">⧉</span> Copiar link</button>
-      <button type="button" id="reset"><span aria-hidden="true">↺</span> Repor</button>
-    </div>
-  </div>
-</aside>
-
-<div class="minibar" id="minibar" aria-hidden="true">
-  <div class="mb-in container">
-    <span class="mb-k" id="mbSys">Electricidade</span>
-    <span class="mb-v"><b id="mbDay">22,31</b> € por dia</span>
-    <span class="mb-v2"><b id="mbMonth">669</b> € por mês</span>
-    <a class="mb-up" href="#capa">mudar variáveis</a>
-  </div>
-</div>
-
-<noscript><p class="noscript">Esta página calcula no browser. Precisa de JavaScript.</p></noscript>
-<script type="module" src="/calor/app.js?v=a9ae1d4d84"></script>
+<noscript><p class="noscript">Activa o JavaScript para configurar a casa e calcular os custos.</p></noscript>
+<script type="module" src="/calor/app.js?v=78c8d49654"></script>
 </body>
 </html>
