@@ -1,6 +1,6 @@
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=78c8d49654';
-import { EL } from './house-geo.js?v=78c8d49654';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=78c8d49654';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=53469ab929';
+import { EL } from './house-geo.js?v=53469ab929';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=53469ab929';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -241,6 +241,7 @@ $('#jumpResults').addEventListener('click', () => {
   $('#sec-real').closest('details').open = true;
   openTab('#tab-results');
 });
+$('#modelEdit').addEventListener('click', () => openTab('#tab-apar'));
 function selectTab(tab) {
   tabs.forEach((button) => {
     button.setAttribute('aria-selected', String(button === tab));
@@ -248,6 +249,7 @@ function selectTab(tab) {
     document.getElementById(button.getAttribute('aria-controls')).hidden = button !== tab;
   });
   $('#dockPanes').scrollTop = 0;
+  if (tab.dataset.pane === 'env') preview?.inspectLayers();
 }
 tabs.forEach((tab, i) => {
   tab.addEventListener('click', () => selectTab(tab));
@@ -1034,7 +1036,7 @@ function updatePreview(result, system) {
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=78c8d49654').then(({ mountHouse }) => {
+import('./house-view.js?v=53469ab929').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
 }).catch((error) => console.info('Vista 2D disponível:', error.message));

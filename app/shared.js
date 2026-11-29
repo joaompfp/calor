@@ -1,7 +1,7 @@
 // Estado, formato e endereco partilhados pelas tres paginas.
 // A calculadora, o metodo e o investimento leem a mesma query string.
 
-import { COOL_SOURCES, DEFAULTS, SOURCE_DEFS } from './model.js?v=78c8d49654';
+import { COOL_SOURCES, DEFAULTS, SOURCE_DEFS } from './model.js?v=53469ab929';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

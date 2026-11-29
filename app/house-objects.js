@@ -1,173 +1,175 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=53469ab929';
 
-export const group = (to, x = 0, y = 0, z = 0) => {
-  const g = new T.Group();
-  g.position.set(x, y, z);
-  to.add(g);
-  return g;
-};
-export const mat = (color, extra = {}) => new T.MeshStandardMaterial({ color, roughness: .82, ...extra });
-export function mesh(to, geometry, material, x, y, z, shadow = true) {
-  const m = new T.Mesh(geometry, material);
-  m.position.set(x, y, z);
-  m.castShadow = shadow;
-  m.receiveShadow = true;
-  to.add(m);
-  return m;
-}
-const cube = new T.BoxGeometry();
-export function box(to, material, x, y, z, w, h, d) {
-  const m = mesh(to, cube, material, x, y, z);
-  m.scale.set(w, h, d);
-  return m;
-}
-export const round = (to, material, x, y, z, r, h, top = r) =>
-  mesh(to, new T.CylinderGeometry(top, r, h, 16), material, x, y, z);
-
-// Procedural finishes: no texture downloads. A seeded PRNG keeps the same house on reload.
-export function random(seed) {
-  return () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
+function finishes() {
+  return {
+    enamel: mat(0xe1e7db), blue: mat(0x2a6268), ink: mat(0x13292b), grille: mat(0x779894),
+    light: mat(0xb8d7bd), steel: mat(0x627674,{metalness:.38}), lime: mat(0xbab19d),
+    coal: mat(0x2a2722), wood: mat(0x6a4836), ochre: mat(0xe68b34,{emissive:0x7b340e,emissiveIntensity:.36}),
+    flame: mat(0xffca70,{emissive:0xad4219,emissiveIntensity:.48}), red: mat(0xb85a42),
   };
 }
-export function finish(kind, repeatX, repeatY) {
-  const cn = document.createElement('canvas');
-  cn.width = cn.height = 256;
-  const c = cn.getContext('2d');
-  const rng = random(113);
-  c.fillStyle = '#e9e6de';
-  c.fillRect(0, 0, 256, 256);
-  if (kind === 'tile') {
-    for (let y = 0; y < 256; y += 64) for (let x = 0; x < 256; x += 64) {
-      const tone = Math.floor(216 + 24 * rng());
-      c.fillStyle = `rgb(${tone},${tone - 4},${tone - 11})`;
-      c.fillRect(x + 1, y + 1, 62, 62);
-    }
-    c.globalAlpha = .25;
-    for (let i = 0; i < 80; i++) {
-      const x = 16 + 32 * Math.floor(rng() * 8);
-      const y = 16 + 32 * Math.floor(rng() * 8);
-      if (kind && (x + y) % 64 === 32) {
-        c.fillStyle = '#aaa296';
-        c.fillRect(x, y, 2, 2);
-      }
-    }
-    c.globalAlpha = 1;
-  } else {
-    for (let i = 0; i < 6000; i++) {
-      c.fillStyle = rng() > .55 ? 'rgba(110,101,82,.10)' : 'rgba(255,255,255,.16)';
-      c.fillRect(rng() * 256, rng() * 256, 2, 1);
-    }
-  }
-  const map = new T.CanvasTexture(cn);
-  map.colorSpace = T.SRGBColorSpace;
-  map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(repeatX, repeatY);
-  map.anisotropy = 4;
-  return map;
+
+function disk(parent, m, x,y,z, r,depth) {
+  const front = round(parent,m,x,y,z,r,depth);
+  front.rotation.x = Math.PI/2;
+  return front;
 }
 
-export function furnish(to, wallY) {
-  const oak = mat(0x956f4d), walnut = mat(0x543c30), fabric = mat(0x64776a), pale = mat(0xeee1ca);
-  const stripe = mat(0xc69b76), dark = mat(0x333737), enamel = mat(0xf8f5e9), steel = mat(0xa5abaa, { metalness: .27 });
-  const terracotta = mat(0xa75c44), counter = mat(0xd0c3b5), cabinet = mat(0xb2af92);
-  const jade = mat(0x48634b), rug = mat(0xa85542), screen = mat(0x151a1b, { roughness: .27 });
-  const b = (m, x, y, z, w, h, d) => box(to, m, x, y, z, w, h, d);
-
-  // Sala: tapete, sofá modular, mesa baixa e móvel da televisão.
-  b(rug,-2.6,.028,1.72,3.55,.04,3.15);
-  for (let j = 0; j < 5; j++) b(stripe,-4.06+j*.72,.053,1.72,.022,.005,2.99);
-  b(fabric,-2.7,.32,.23,2.78,.52,.96);
-  b(fabric,-2.7,.68,-.18,2.78,.49,.24);
-  for (const x of [-3.87,-1.53]) b(fabric,x,.58,.25,.27,.37,1.05);
-  for (const x of [-3.43,-2.70,-1.97]) b(fabric,x,.58,.34,.68,.16,.70);
-  b(pale,-3.15,.82,.05,.45,.33,.16).rotation.z = -.18;
-  b(terracotta,-2.12,.82,.065,.42,.32,.15).rotation.z = .16;
-  round(to,oak,-2.77,.40,1.50,.52,.08);
-  round(to,walnut,-2.77,.21,1.50,.10,.36);
-  b(pale,-2.88,.454,1.48,.27,.025,.36).rotation.y = .42;
-  b(walnut,-2.82,.22,3.1,1.72,.36,.44);
-  b(dark,-2.82,.69,3.1,1.35,.74,.09);
-  b(screen,-2.82,.69,3.048,1.28,.66,.015);
-
-  // Cozinha: bancada, portas, forno, lava-loiça e frigorífico.
-  for (const z of [.06,.67,1.28,1.89]) {
-    b(cabinet,4.38,.42,z,.61,.78,.59);
-    b(walnut,4.053,.72,z,.028,.018,.22);
+function radiator(to, m) {
+  for (let j=0;j<8;j++) {
+    const x = (j-3.5)*.133;
+    box(to,m.blue,x,.42,0,.089,.65,.28);
+    box(to,m.enamel,x,.43,.136,.064,.54,.037);
   }
-  b(counter,4.36,.855,.97,.71,.09,2.54);
-  b(dark,4.34,.91,.24,.46,.025,.52);
-  for (const dz of [-.13,.13]) for (const dx of [-.095,.095]) round(to,steel,4.34+dx,.929,.24+dz,.062,.013);
-  b(steel,4.36,.91,1.65,.43,.017,.57);
-  b(dark,4.34,.919,1.65,.31,.013,.40);
-  round(to,steel,4.58,1.015,1.65,.023,.21);
-  b(steel,4.48,1.111,1.65,.21,.033,.042);
-  b(enamel,4.33,.91,2.72,.67,1.80,.71);
-  b(steel,3.983,1.19,2.73,.022,.014,.67);
-  b(dark,3.977,1.05,2.48,.033,.22,.026);
-  b(oak,2.29,.75,1.62,1.45,.10,.85);
-  for (const dx of [-.60,.60]) for (const dz of [-.31,.31]) b(walnut,2.29+dx,.37,1.62+dz,.072,.71,.072);
-  for (const side of [-1,1]) for (const dx of [-.38,.38]) {
-    const z = 1.62+side*.72, x = 2.29+dx;
-    b(oak,x,.44,z,.40,.08,.41);
-    b(oak,x,.72,z+side*.18,.39,.37,.07);
-    for (const ox of [-.15,.15]) b(walnut,x+ox,.21,z,.044,.40,.34);
+  for (const y of [.24,.61]) box(to,m.blue,0,y,0,1.05,.075,.18);
+  box(to,m.blue,.556,.42,.025,.106,.61,.29);
+  disk(to,m.ink,.556,.59,.184,.042,.032);
+  disk(to,m.red,.556,.46,.177,.024,.017);
+  for (const x of [-.38,.43]) {
+    box(to,m.ink,x,.081,0,.105,.059,.40);
+    for (const z of [-.139,.139]) round(to,m.ink,x,.033,z,.047,.069);
   }
-  round(to,terracotta,2.31,.83,1.60,.16,.085,.23);
-  for (const [x,z,c] of [[2.24,1.58,0xd5a740],[2.36,1.55,0xb27a3e],[2.33,1.67,0xb66240]]) {
-    mesh(to,new T.SphereGeometry(.073,10,7),mat(c),x,.90,z);
+}
+
+function split(to, m, modern) {
+  box(to,m.blue,0,.191,0,1.30,.34,.33);
+  box(to,m.enamel,0,.221,.123,1.27,.26,.115);
+  box(to,m.ink,0,.074,.148,1.13,.106,.06);
+  for (const y of [.058,.100]) box(to,m.grille,0,y,.18,1.09,.019,.025).rotation.x = -.21;
+  box(to,modern ? m.light : m.blue,.486,.237,.186,.125,.048,.014);
+}
+
+function condenser(to,m) {
+  box(to,m.enamel,0,.465,0,1.08,.77,.46);
+  box(to,m.blue,0,.465,.233,1.02,.71,.07);
+  disk(to,m.ink,-.108,.471,.278,.302,.038);
+  for (let j=0;j<5;j++) {
+    const blade = group(to,-.108,.471,.304);
+    blade.rotation.z = 2*Math.PI*j/5;
+    box(blade,m.grille,0,.143,0,.104,.224,.020).rotation.z = .36;
   }
+  disk(to,m.enamel,-.108,.471,.325,.065,.026);
+  for (const y of [.284,.42,.55,.67]) box(to,m.grille,.385,y,.282,.11,.023,.022);
+  for (const x of [-.38,.38]) box(to,m.ink,x,.047,0,.096,.092,.53);
+}
 
-  for (const x of [-2.86, 2.65]) {
-    b(walnut,x,.24,-2.57,1.65,.44,2.07);
-    b(pale,x,.50,-2.56,1.60,.17,2.00);
-    b(oak,x,.59,-3.58,1.69,.80,.13);
-    b(x < 0 ? jade : stripe,x,.61,-2.21,1.64,.13,1.25);
-    for (const dx of [-.39,.39]) b(enamel,x+dx,.63,-3.22,.64,.14,.42);
-    b(oak,x+1.16,.23,-3.24,.47,.45,.46);
-    round(to,terracotta,x+1.16,.57,-3.24,.13,.22,.20);
+function windowUnit(to,m) {
+  box(to,m.enamel,0,.34,-.10,.96,.65,.82);
+  box(to,m.blue,0,.347,.327,.97,.62,.103);
+  box(to,m.ink,-.08,.459,.387,.66,.226,.022);
+  for (let j=0;j<5;j++) box(to,m.grille,-.08,.374+j*.044,.402,.623,.017,.02);
+  for (let j=0;j<7;j++) box(to,m.enamel,-.353+j*.09,.194,.397,.014,.101,.024);
+  for (const y of [.38,.54]) disk(to,m.enamel,.352,y,.408,.043,.03);
+}
+
+function boiler(to,m) {
+  box(to,m.blue,0,.556,0,.76,1.07,.39);
+  box(to,m.enamel,0,.58,.169,.71,.97,.125);
+  box(to,m.ink,0,.303,.24,.39,.135,.030);
+  box(to,m.light,-.042,.32,.259,.148,.046,.015);
+  disk(to,m.grille,.108,.287,.259,.038,.022);
+  round(to,m.steel,0,1.223,-.04,.104,.275);
+  for (const x of [-.27,-.096,.096,.27]) round(to,m.steel,x,-.069,.035,.026,.165);
+}
+
+function coals(to,m,z,y) {
+  for (const [x,dx] of [[-.19,.5],[.02,-.4],[.19,.2]]) {
+    const log = round(to,m.wood,x,y,z,.057,.28);
+    log.rotation.set(Math.PI*.38,0,dx);
+    mesh(to,new T.SphereGeometry(.081,12,8),m.ochre,x,y+.05,z+.019).scale.set(1.3,.68,.8);
+    const flame = mesh(to,new T.ConeGeometry(.081,.24,12),m.flame,x*.62,y+.142,z-.026);
+    flame.rotation.z = .16;
   }
+}
 
-  // Equipamentos alternativos: apenas o seleccionado aparece na maquete.
-  const heater = group(to,-.85,.04,1.10);
-  box(heater,enamel,0,.29,0,.71,.54,.15);
-  for (let i=0;i<8;i++) box(heater,steel,(i-3.5)*.083,.29,.081,.042,.43,.033);
-  for (const x of [-.24,.24]) box(heater,dark,x,.037,0,.095,.075,.30);
+function woodInsert(to,m) {
+  box(to,m.lime,0,.476,-.013,1.30,.86,.64);
+  box(to,m.coal,0,.478,.321,1.04,.72,.097);
+  box(to,m.ink,0,.488,.373,.85,.50,.018);
+  coals(to,m,.391,.339);
+  box(to,m.steel,.463,.49,.392,.035,.16,.042);
+  box(to,m.steel,0,.048,.046,1.40,.103,.78);
+  round(to,m.coal,0,.999,-.04,.108,.204);
+}
 
-  const split = group(to,-2.5,wallY-.32,-.52);
-  box(split,enamel,0,0,0,1.07,.27,.23);
-  box(split,steel,0,-.097,.12,1.00,.046,.023);
-  box(split,dark,0,-.101,.135,.97,.016,.017);
-  box(split,jade,.41,.010,.122,.043,.019,.014);
-  const compressor = group(to,5.86,.31,.23);
-  box(compressor,steel,0,0,0,.77,.57,.37);
-  const fan=round(compressor,dark,-.09,0,.197,.217,.025);
-  fan.rotation.x=Math.PI/2;
-  for (let i=0;i<6;i++) box(compressor,steel,-.09,(i-2.5)*.064,.215,.32,.018,.016);
-  for (const x of [-.25,.25]) box(compressor,dark,x,-.304,0,.10,.048,.50);
-  const old = group(to,5.02,1.59,.82);
-  box(old,enamel,0,0,0,.60,.43,.70);
-  for (let j=0;j<5;j++) box(old,dark,.31,(j-2)*.065,0,.027,.021,.58);
+function pelletStove(to,m) {
+  box(to,m.red,0,.61,0,.65,1.08,.59);
+  box(to,m.coal,0,.60,.286,.53,1.02,.075);
+  box(to,m.ink,0,.62,.33,.39,.40,.022);
+  for (const x of [-.090,.091]) mesh(to,new T.ConeGeometry(.057,.27,9),m.ochre,x,.579,.35);
+  for (const y of [.274,.321,.953]) box(to,m.steel,0,y,.333,.39,.025,.018);
+  box(to,m.light,0,1.078,.317,.148,.041,.013);
+  round(to,m.coal,0,1.306,-.109,.070,.315);
+}
 
-  const stove = group(to,-1.02,.015,.20);
-  box(stove, dark,0,.38,0,.68,.73,.49);
-  box(stove, screen,0,.46,.25,.51,.38,.027);
-  box(stove,mat(0xd88d4d,{emissive:0x801b0b,emissiveIntensity:.43}),-.02,.36,.27,.24,.09,.013);
-  box(stove, steel,.30,.46,.267,.065,.021,.023);
-  round(stove,dark,.07,1.45,-.12,.071,1.45);
-  const gas = group(to,3.42,1.86,-.56);
-  box(gas,enamel,0,0,0,.53,.72,.25);
-  box(gas,steel,0,-.19,.13,.32,.07,.016);
-  round(gas,steel,0,.59,-.025,.052,.44);
-  const butane=group(to,-.91,.02,1.05);
-  box(butane,dark,0,.31,0,.46,.60,.33);
-  box(butane,terracotta,0,.38,.174,.38,.28,.023);
-  for(let j=0;j<4;j++) box(butane,steel,0,.25+j*.072,.19,.41,.015,.026);
-  const hearth=group(to,-.98,.02,-.37);
-  box(hearth,dark,0,.43,0,.68,.67,.27);
-  for(const x of [-.39,.39]) box(hearth,counter,x,.43,.035,.17,.84,.40);
-  box(hearth,counter,0,.83,.035,1.01,.17,.46);
-  box(hearth,terracotta,0,.22,.144,.34,.12,.031);
-  return { heater, split, compressor, old, stove, gas, butane, hearth };
+function butane(to,m) {
+  box(to,m.blue,-.25,.501,0,.66,.89,.37);
+  box(to,m.ochre,-.25,.501,.19,.54,.56,.027);
+  for (let j=0;j<7;j++) box(to,m.ink,-.25,.24+.085*j,.217,.562,.019,.031);
+  for (const x of [-.46,-.065]) box(to,m.ink,x,.056,0,.084,.103,.33);
+  round(to,m.red,.40,.337,0,.204,.64);
+  round(to,m.red,.40,.676,0,.205,.064,.123);
+  round(to,m.red,.40,.750,0,.122,.088);
+  round(to,m.steel,.40,.801,0,.044,.05);
+}
+
+function hearth(to,m) {
+  box(to,m.coal,0,.512,-.254,1.22,.86,.18);
+  box(to,m.lime,0,.046,.025,1.64,.092,.81);
+  for (const x of [-.68,.68]) box(to,m.lime,x,.459,0,.22,.82,.60);
+  box(to,m.lime,0,.963,-.053,1.55,.255,.61);
+  box(to,m.lime,0,1.31,-.12,.90,.45,.49);
+  coals(to,m,.09,.19);
+}
+
+// Each part is drawn once and instanced in its installed position and in the close-up.
+export function buildEquipment(plot, inspection, { w, d, h }) {
+  const m = finishes();
+  const room = group(plot), bench = group(inspection);
+  const front = [.76,0,1.25], rear = [1.53,0,-d/2+.52];
+  const mounted = [1.10,h-.49,-d/2+.30];
+  const outdoor = [w/2+.61,-.09,1.37];
+  const oldPosition = [w/2-.10,1.46,-1.47];
+  const splitParts = (modern) => [
+    [(part) => split(part,m,modern), mounted, [-.53,.85,0], 0],
+    [(part) => condenser(part,m), outdoor, [.78,.05,.22], .36],
+  ];
+  const catalog = {
+    el: ['Radiador eléctrico', [[(p) => radiator(p,m),front]]],
+    gas: ['Caldeira a gás', [[(p) => boiler(p,m),[2.04,1.02,-d/2+.30]]]],
+    wood: ['Recuperador de lenha', [[(p) => woodInsert(p,m),rear]]],
+    pellet: ['Salamandra a pellets', [[(p) => pelletStove(p,m),front]]],
+    but: ['Aquecedor a butano', [[(p) => butane(p,m),front]]],
+    fire: ['Lareira aberta', [[(p) => hearth(p,m),rear]]],
+    hp: ['Bomba de calor', splitParts(true)],
+    ac: ['Ar condicionado split', splitParts(false)],
+    old: ['Ar condicionado de janela', [[(p) => windowUnit(p,m),oldPosition,[0,0,0],Math.PI/2]]],
+  };
+  const views = {};
+  for (const [id, [name, parts]] of Object.entries(catalog)) {
+    const installed = group(room), close = group(bench);
+    for (const [build, place, sample = [0,0,0], yaw = 0] of parts) {
+      const part = group(installed,...place);
+      build(part);
+      const copy = part.clone(true);
+      if (place === outdoor) box(installed,m.lime,place[0]-.19,place[1]-.081,place[2],1.47,.16,.90);
+      part.rotation.y = yaw;
+      copy.position.set(...sample);
+      close.add(copy);
+    }
+    installed.visible = close.visible = false;
+    views[id] = { name, installed, close };
+  }
+  let active;
+  function select(id) {
+    const next = views[id];
+    if (next !== active) {
+      if (active) active.installed.visible = active.close.visible = false;
+      next.installed.visible = next.close.visible = true;
+      active = next;
+    }
+    return active.name;
+  }
+  return { select, bench, room };
 }

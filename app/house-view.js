@@ -1,86 +1,99 @@
-import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { buildHouse, HOUSE } from './house-shell.js?v=78c8d49654';
-import { makeFlux } from './house-flux.js?v=78c8d49654';
-import { fmt } from './shared.js?v=78c8d49654';
+import { buildHouse, HOUSE } from './house-shell.js?v=53469ab929';
+import { buildEquipment } from './house-objects.js?v=53469ab929';
+import { makeStage } from './house-render.js?v=53469ab929';
+import { makeFlux } from './house-flux.js?v=53469ab929';
+import { fmt } from './shared.js?v=53469ab929';
 
-const INITIAL_AZIMUTH = .58;
+const START = { azimuth: .60, tilt: .58 };
+const ENVELOPE = [
+  ['roof','Telhado','uRoof'], ['walls','Paredes','uWall'], ['floor','Chão','uFloor'],
+  ['win','Janelas','uWin'], ['shade','Sol pelos vidros','shade'],
+];
+
+function layerKey(list) {
+  const rows = ENVELOPE.map(([key, name, field]) => {
+    const row = document.createElement('div'), title = document.createElement('dt'), value = document.createElement('dd');
+    const original = document.createElement('s'), current = document.createElement('b');
+    row.dataset.part = key;
+    title.textContent = name;
+    original.title = 'Valor de referência';
+    value.append(original,' ',current);
+    row.append(title,value);
+    list.append(row);
+    return { key, field, row, original, current };
+  });
+  return (state,baseline,summer) => {
+    const display = (key, value) => key === 'shade' ? `${fmt(value*100,0)}%` : fmt(value,2);
+    return Object.fromEntries(rows.map(({ key, field, row, original, current }) => {
+      const val = key === 'shade' && !summer ? baseline[field] : state[field];
+      const ref = baseline[field], delta = val-ref;
+      const indicator = delta < -.001 ? 'lower' : delta > .001 ? 'higher' : 'base';
+      row.dataset.change = indicator;
+      row.hidden = key === 'shade' && !summer;
+      original.hidden = indicator === 'base';
+      original.textContent = display(key,ref);
+      current.textContent = display(key,val);
+      return [key, key === 'shade' ? val : indicator];
+    }));
+  };
+}
+
+function cycleText(mode,{ id,eff }) {
+  if (mode === 'cool') return `Retira ${fmt(eff,1)} kWh de calor por kWh eléctrico.`;
+  if (id === 'hp') return `Entrega ${fmt(eff,1)} kWh de calor por kWh eléctrico.`;
+  return `Rendimento: ${fmt(100*eff,0)}%.`;
+}
+
 export function mountHouse(figure) {
   const find = (selector) => figure.querySelector(selector);
   const frame = find('#modelFrame'), host = find('#modelCanvas'), fallback = find('#house');
   const tools = find('#modelTools'), fluxKey = find('#modelFlux'), fluxLegend = find('#modelLegend');
-  const description = find('#modelStatus'), fluxBadges = find('#modelBadges');
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('webgl2',{alpha:true,antialias:true});
-  if (!context) return null;
-  const renderer = new T.WebGLRenderer({ canvas,context,alpha:true,antialias:true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1,1.6));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
-  const scene = new T.Scene();
-  const sky = new T.HemisphereLight(0xf0f6fc,0x9c8873,2.25);
-  const sun = new T.DirectionalLight(0xfff1df,2.75);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024,1024);
-  Object.assign(sun.shadow.camera,{left:-12,right:12,top:11,bottom:-11,near:1,far:37});
-  sun.shadow.normalBias = .035;
-  sun.shadow.bias = -.00025;
-  scene.add(sky,sun);
-  const fill = new T.DirectionalLight(0xfff5ea,.72);
-  fill.position.set(3,5,13);
-  scene.add(fill);
-  const house = buildHouse(scene);
+  const equipment = find('#modelEquipment'), detail = find('#modelDetail');
+  const device = find('#modelDevice'), cycle = find('#modelCycle');
+  const layers = find('#modelLayers'), layerValues = layerKey(find('#modelEnvelope'));
+  const fluxBadges = find('#modelBadges');
+  const canvas = document.createElement('canvas'), close = document.createElement('canvas');
+  const stage = makeStage(canvas);
+  if (!stage) return null;
+  const house = buildHouse(stage.scene);
+  const devices = buildEquipment(house.plot,stage.inspection,HOUSE);
   const flux = makeFlux(fluxBadges,fluxLegend);
   house.plot.add(flux.root);
-  const camera = new T.OrthographicCamera(-1,1,1,-1,.1,100);
-  let latest, view = 'cut', azimuth = INITIAL_AZIMUTH, tilt = .63, showFlux = false, queued = false, lost = false;
+  canvas.setAttribute('aria-hidden','true');
+  host.append(canvas); detail.append(close);
+
+  const buttons = [...tools.querySelectorAll('[data-view]')];
+  let latest, view = 'cut', { azimuth, tilt } = START;
+  let showFlux = false, queued = false, lost = false, painted = false;
+  let detailKey;
   function display3D(on) {
-    host.hidden = tools.hidden = description.hidden = !on;
+    host.hidden = tools.hidden = equipment.hidden = !on;
     fallback.toggleAttribute('hidden',on);
+    layers.hidden = !on || view !== 'layers';
     fluxLegend.hidden = fluxBadges.hidden = !on || !showFlux;
     figure.dataset.view = on ? view : '2d';
   }
-
   function paint() {
     queued = false;
     if (!latest || lost || !frame.clientWidth || !frame.clientHeight) return;
-    const { result, state } = latest;
-    const sx = result.geom.w / HOUSE.w, sz = result.geom.d / HOUSE.d;
-    house.plot.scale.set(sx,1,sz);
-    const {clientWidth:w,clientHeight:h} = frame;
-    renderer.setSize(w,h,false);
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${h}px`;
-    // Fit the plot projected onto the viewing plane; the weather labels have their own inset.
-    const pitch = view === 'whole' ? Math.min(.48,tilt) : tilt;
-    camera.position.set(Math.sin(azimuth)*24*Math.cos(pitch),1.20+24*Math.sin(pitch),Math.cos(azimuth)*24*Math.cos(pitch));
-    camera.lookAt(0,1.20,0);
-    camera.updateMatrixWorld();
-    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-    const project = (x,y,z) => {
-      const p = new T.Vector3(x*sx,y,z*sz).applyMatrix4(camera.matrixWorldInverse);
-      minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y);
-    };
-    for (const x of [-6.98,6.98]) for (const z of [-5.49,5.49]) for (const y of [-.9,0]) project(x,y,z);
-    for (const x of [-5.4,5.4]) for (const z of [-4.3,4.3]) {
-      project(x,view==='whole'?4.65:3.95,z);
-    }
-    if (showFlux) flux.points().forEach(({ x,y,z }) => project(x,y,z));
-    const aspect = w/h, room = showFlux ? .90 : .97;
-    const span = Math.max((maxX-minX)/aspect, (maxY-minY)/(w<520?.76:.80))/room;
-    const cx=(minX+maxX)/2, cy=(minY+maxY)/2+span*.045;
-    Object.assign(camera,{left:cx-span*aspect/2,right:cx+span*aspect/2,top:cy+span/2,bottom:cy-span/2});
-    camera.updateProjectionMatrix();
-    house.solar.position.set((w<520?-.28:.35)*span*aspect,4.6+Math.sqrt(state.area/80)*.35,-3.7);
-    renderer.shadowMap.needsUpdate = true;
+    const { clientWidth:w, clientHeight:h } = frame;
+    const { clientWidth:dw, clientHeight:dh } = detail;
+    const key = `${latest.system.id}/${dw}/${dh}`;
     try {
-      renderer.render(scene,camera);
+      if (dw && dh && detailKey !== key) {
+        stage.drawDetail(devices.bench,close,dw,dh);
+        detailKey = key;
+      }
+      const pitch = view === 'whole' ? Math.min(.49,tilt) : tilt;
+      const camera = stage.draw(house.plot,w,h,azimuth,pitch,showFlux ? flux.points() : []);
       if (showFlux) flux.positionBadges(camera,w,h);
-      if (host.hidden && !lost) display3D(true);
+      if (!painted) {
+        painted = true;
+        display3D(true);
+      }
     } catch (error) {
       showFallback();
-      console.info('Vista 2D disponível:', error.message);
+      console.info('Vista 2D disponível:',error.message);
     }
   }
   function requestPaint() {
@@ -88,63 +101,41 @@ export function mountHouse(figure) {
   }
   function setView(next) {
     view = next;
-    house.whole.visible = next === 'whole';
-    house.cut.visible = next === 'cut';
-    if (!host.hidden && !lost) figure.dataset.view = view;
-    tools.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+    house.setView(view);
+    if (latest) flux.update(latest.result,view);
+    if (painted && !lost) display3D(true);
+    buttons.forEach((b) => b.setAttribute('aria-pressed',String(b.dataset.view===view)));
     requestPaint();
   }
+  function choose(next) {
+    ({ azimuth, tilt } = START);
+    setView(next);
+  }
   function update(data) {
+    if (lost) return;
     latest = data;
     const { state, result, system, baseline } = data;
     const summer = result.mode === 'cool';
-    sun.position.set(-7,summer?13:8,summer?3:6);
-    sun.color.setHex(summer?0xffe4a3:0xe5edfb);
-    sun.intensity = summer?3.0:2.65;
-    sky.color.setHex(summer?0xf5edce:0xe6f2ff);
-    house.solar.visible = summer;
     frame.dataset.light = summer ? 'sun' : 'winter';
-    const systems = { el:['heater'],hp:['split','compressor'],ac:['split','compressor'],old:['old'],wood:['stove'],pellet:['stove'],gas:['gas'],but:['butane'],fire:['hearth'] };
-    const on = systems[system.id] || [];
-    for (const [key,object] of Object.entries(house.appliances)) object.visible = on.includes(key);
-    const changes = [];
-    const walls = state.uWall < baseline.uWall-.001;
-    const roof = state.uRoof < baseline.uRoof-.001;
-    const floor = state.uFloor < baseline.uFloor-.001;
-    const windows = state.uWin < baseline.uWin-.001;
-    house.cutWall.visible = house.frontWall.visible = house.outerWall.visible = walls;
-    house.roofFill.visible = house.roofEdge.visible = roof;
-    house.floorFill.visible = floor;
-    for (const { shades, glazing } of house.openings) {
-      for (const pane of glazing) pane.visible = windows;
-      for (const [blind,h] of shades) {
-        blind.visible = summer && state.shade < .995;
-        blind.scale.y = h*(1-state.shade);
-      }
-    }
-    if (walls) changes.push('paredes');
-    if (roof) changes.push('telhado');
-    if (floor) changes.push('chão');
-    if (windows) changes.push('vidros');
-    let status = `Equipamento: ${system.name}.`;
-    if (changes.length) status += ` Melhoria térmica: ${changes.join(', ')}.`;
-    if (summer && state.shade < .995) status += ` Protecção solar: ${fmt(state.shade*100,0)}% da radiação de referência.`;
-    description.textContent = status;
-    flux.update(result);
+    stage.lighting(summer);
+    house.plot.scale.set(result.geom.w/HOUSE.w,1,result.geom.d/HOUSE.d);
+    house.update(layerValues(state,baseline,summer));
+    device.textContent = devices.select(system.id);
+    equipment.dataset.system = system.id;
+    cycle.textContent = cycleText(result.mode,system);
+    flux.update(result,view);
     requestPaint();
   }
 
-  tools.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click',() => {
-    azimuth = INITIAL_AZIMUTH; tilt = .63; setView(b.dataset.view);
-  }));
+  buttons.forEach((b) => b.addEventListener('click',() => choose(b.dataset.view)));
   fluxKey.addEventListener('click',() => {
     showFlux = !showFlux;
-    fluxLegend.hidden = fluxBadges.hidden = !showFlux;
     flux.root.visible = showFlux;
     fluxKey.setAttribute('aria-pressed',String(showFlux));
+    display3D(true);
     requestPaint();
   });
-  find('#modelRotate').addEventListener('click',() => { azimuth += Math.PI/6; requestPaint(); });
+  find('#modelRotate').addEventListener('click',() => { azimuth += Math.PI/8; requestPaint(); });
   let drag;
   canvas.addEventListener('pointerdown',(e) => {
     if (!e.isPrimary || e.button !== 0) return;
@@ -154,7 +145,7 @@ export function mountHouse(figure) {
   canvas.addEventListener('pointermove',(e) => {
     if (drag?.id !== e.pointerId) return;
     azimuth -= (e.clientX-drag.x)*.009;
-    if (e.pointerType === 'mouse') tilt = T.MathUtils.clamp(tilt+(e.clientY-drag.y)*.005,.26,1.15);
+    if (e.pointerType === 'mouse') tilt = Math.min(1.06,Math.max(.29,tilt+(e.clientY-drag.y)*.005));
     drag.x=e.clientX; drag.y=e.clientY;
     requestPaint();
   });
@@ -166,11 +157,9 @@ export function mountHouse(figure) {
     display3D(false);
   }
   canvas.addEventListener('webglcontextlost',showFallback);
-  canvas.setAttribute('aria-hidden','true');
-  host.append(canvas);
   flux.root.visible = false;
   display3D(false);
-  setView('cut');
-  observer.observe(frame);
-  return { update };
+  setView(view);
+  observer.observe(frame); observer.observe(detail);
+  return { update, inspectLayers: () => { if (!lost && view !== 'layers') choose('layers'); } };
 }

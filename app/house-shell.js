@@ -1,149 +1,177 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, finish, furnish, group, mat, mesh, random } from './house-objects.js?v=78c8d49654';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=53469ab929';
 
-export const HOUSE = { w: 10.12, d: 7.91, h: 2.6, rise: 1.53 };
+export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
+const { w, d, h, rise } = HOUSE;
+const ROOF_SLICE = { x: -3.62, width: 3.38 };
+const LAYER_RISE = 1.18, LAYER_GAP = .69;
+const OCHRE = 0xbf801c, BRICK = 0x9a5748;
 
-function facade(host, x, z, yaw, length, openings, height, m) {
-  const g = group(host, x, 0, z);
-  g.rotation.y = yaw;
-  const span = (a, b, y1, y2) => {
-    if (b - a > .001 && y2 > y1) box(g, m.wall, (a+b)/2, (y1+y2)/2, 0, b-a, y2-y1, .26);
+function finishes() {
+  return {
+    plaster: mat(0xeadfce), section: mat(0x8d7265), seal: mat(0x28363a),
+    wood: mat(0xa07a51), tile: mat(0xa34c31), ridge: mat(0xc97350), roof: mat(0x996854),
+    slab: mat(0x8f8376), floor: mat(0xccb89f), wallCore: mat(0xb48268), floorCore: mat(0xa09583), insulation: mat(OCHRE),
+    glass: mat(0x94b7c4, { transparent: true, opacity: .76, roughness: .30, depthWrite: false }),
+    outerPane: mat(0x2c8997, { transparent: true, opacity: .66, roughness: .25, depthWrite: false }),
+    frame: mat(0x424b48), upgradedFrame: mat(0x1c6876), shade: mat(0x49685e), slats: mat(0xadc0a1),
   };
-  const trim = (a, b) => box(g, m.base, (a+b)/2, .15, .13, b-a, .30, .046);
-  const shades = [], glazing = [];
-  let from = -length/2;
-  for (const [u, w, bottom, top] of openings) {
-    const a = u-w/2, b = u+w/2, mid = (bottom+top)/2;
-    span(from,a,0,height); trim(from,a);
-    span(a,b,0,bottom); span(a,b,top,height);
-    if (bottom) {
-      trim(a,b);
-      box(g,m.stone,u,bottom-.028,.04,w+.18,.056,.34);
-      box(g,m.frame,u,mid,0,w,top-bottom,.085);
-      box(g,m.glass,u,mid,.053,w-.11,top-bottom-.11,.034);
-      const upgraded = box(g,m.double,u,mid,.077,w-.11,top-bottom-.11,.018);
-      glazing.push(upgraded);
-      box(g,m.frame,u,mid,.098,.035,top-bottom-.08,.045);
-      const blind = group(g,u,top,.13);
-      box(blind,m.shade,0,-.5,.035,w-.055,1,.033);
-      for(let j=1;j<9;j++) box(blind,m.frame,0,-j/9,.056,w-.055,.009,.009);
-      shades.push([blind,top-bottom]);
-    } else {
-      box(g,m.stone,u,top+.02,.08,w+.12,.08,.22);
-      box(g,m.frame,u,mid,0,w,top,.12);
-      box(g,m.door,u,mid,.071,w-.11,top-.07,.058);
-      for (const offset of [-.26,0,.26]) box(g,m.wood,u+offset,mid,.103,.014,top-.16,.011);
-      box(g,m.stone,u+.34,1.01,.13,.10,.035,.035);
+}
+
+// Façades and opening details use the same local axes (z faces outdoors).
+function facade(to, m, x, z, yaw, length, openings) {
+  const wall = group(to, x, 0, z);
+  wall.rotation.y = yaw;
+  const solid = (a, b, y1, y2) => {
+    if (b > a && y2 > y1) box(wall, m.plaster, (a+b)/2, (y1+y2)/2, 0, b-a, y2-y1, .30);
+  };
+  const windows = [];
+  let last = -length/2;
+  for (const [u, width, bottom, top] of openings) {
+    const a = u-width/2, b = u+width/2, height = top-bottom, y = (bottom+top)/2;
+    solid(last,a,0,h); solid(a,b,0,bottom); solid(a,b,top,h);
+    last = b;
+    if (!bottom) {
+      box(wall,m.frame,u,y,0,width,height,.17);
+      box(wall,m.wood,u,y-.035,.10,width-.11,height-.07,.14);
+      box(wall,m.seal,u+.31,1,.192,.11,.035,.037);
+      continue;
     }
-    from = b;
+    const trim = [];
+    for (const edge of [a+.048,b-.048]) trim.push(box(wall,m.frame,edge,y,0,.096,height,.28));
+    for (const edge of [bottom+.044,top-.044]) trim.push(box(wall,m.frame,u,edge,0,width,.088,.28));
+    trim.push(box(wall,m.frame,u,y,0,.057,height,.29));
+    box(wall,m.slab,u,bottom-.041,.023,width+.16,.082,.44);
+    box(wall,m.glass,u,y,-.052,width-.13,height-.12,.022).castShadow = false;
+    const pane = box(wall,m.outerPane,u,y,.070,width-.11,height-.10,.024);
+    pane.castShadow = false;
+    const blind = group(wall,u,top+.10,.23);
+    box(blind,m.shade,0,-.49,0,width+.05,.98,.054);
+    for (let j=1;j<=8;j++) box(blind,m.slats,0,-j/9,.034,width+.05,.017,.018);
+    windows.push({ trim, pane, blind, height });
   }
-  span(from,length/2,0,height); trim(from,length/2);
-  return { shades, glazing };
+  solid(last,length/2,0,h);
+  return windows;
 }
 
-function roof(host, x, width, side, m) {
-  const { d,h,rise } = HOUSE;
-  const run = d/2+.29, pitch = Math.atan2(rise,run), length = Math.hypot(run,rise);
-  const g = group(host,x,h+rise,0);
-  g.rotation.x = side*pitch;
-  box(g,m.roof,0,-.04,side*length/2,width,.12,length);
-  box(g,m.wood,0,-.10,side*length,width+.04,.13,.10);
-  const tiles = new T.CylinderGeometry(.075,.092,.46,8,1,true,Math.PI/2,Math.PI);
-  const cols = Math.floor(width/.173), rows = Math.ceil(length/.33);
-  const many = new T.InstancedMesh(tiles,m.tile,cols*rows);
-  const rng = random(451), dummy = new T.Object3D();
-  dummy.rotation.x = Math.PI/2;
-  for(let row=0,i=0;row<rows;row++) for(let col=0;col<cols;col++,i++) {
-    dummy.position.set((col+.5)*width/cols-width/2,.023,side*(row+.5)*length/rows);
-    dummy.updateMatrix();
-    many.setMatrixAt(i,dummy.matrix);
-    many.setColorAt(i,new T.Color().setHSL(.038+rng()*.034,.43+rng()*.10,.38+rng()*.16));
+function gable(to, m, x) {
+  const outline = new T.Shape().moveTo(-d/2,0).lineTo(d/2,0).lineTo(0,rise).closePath();
+  mesh(to,new T.ExtrudeGeometry(outline,{depth:.30,bevelEnabled:false}),m.plaster,x-.15,h,0).rotation.y = Math.PI/2;
+}
+
+function roof(to, m, x, width) {
+  const run = d/2+.28, pitch = Math.atan2(rise,run), length = Math.hypot(rise,run);
+  const top = group(to,x,h+rise,0);
+  for (const sign of [-1,1]) {
+    const slope = group(top);
+    slope.rotation.x = sign*pitch;
+    const z = sign*length/2;
+    box(slope,m.roof,0,-.18,z,width-.10,.26,length-.06);
+    box(slope,m.section,0,-.33,z,width-.12,.06,length-.12);
+    box(slope,m.tile,0,-.012,z,width,.13,length);
+    const n = Math.floor(width/.32);
+    for (let i=0;i<n;i++) box(slope,m.ridge,((i+.5)/n-.5)*width,.061,z,.115,.074,length);
+    for (let i=1;i<6;i++) box(slope,m.tile,0,.046,(i/6)*sign*length,width,.034,.024);
   }
-  many.castShadow = many.receiveShadow = true;
-  g.add(many);
+  round(top,m.ridge,0,.047,0,.095,width).rotation.z = Math.PI/2;
 }
 
-function gable(host, x, material) {
-  const { h,d,rise } = HOUSE;
-  const s = new T.Shape();
-  s.moveTo(-d/2,0); s.lineTo(d/2,0); s.lineTo(0,rise); s.closePath();
-  const wall = mesh(host,new T.ExtrudeGeometry(s,{depth:.26,bevelEnabled:false}),material,x-.13,h,0);
-  wall.rotation.y = Math.PI/2;
+function cutEdge(to, m, x, z, yaw, length) {
+  const edge = group(to,x,0,z);
+  edge.rotation.y = yaw;
+  box(edge,m.wallCore,0,.21,.01,length,.42,.34);
+  box(edge,m.plaster,0,.18,-.16,length,.36,.045);
+  box(edge,m.plaster,0,.16,.19,length,.32,.05);
+  // The cut exposes a separate strip outside the wall core when U is lower.
+  box(edge,m.section,0,.422,.172,length,.024,.051);
+  const lining = box(edge,m.insulation,0,.226,.277,length,.458,.148);
+  return { edge, lining };
 }
 
-function ridge(host, x, width, m) {
-  const cap = mesh(host,new T.CylinderGeometry(.12,.12,width,12),m.roof,x,HOUSE.h+HOUSE.rise+.053,0);
-  cap.rotation.z=Math.PI/2;
+function furnish(room, m) {
+  const cloth = mat(0x7b8a78), linen = mat(0xece3cd), blanket = mat(0xa67e69);
+  box(room,mat(0xb9a17e),-2.17,.024,1.10,3.48,.034,2.62);
+  const sofa = group(room,-2.42,0,.24);
+  box(sofa,cloth,0,.27,0,2.57,.54,.86);
+  box(sofa,cloth,0,.56,-.37,2.57,.47,.23);
+  for (const x of [-1.16,1.16]) box(sofa,cloth,x,.48,.033,.26,.42,.82);
+  for (const x of [-.65,0,.65]) box(sofa,linen,x,.56,.106,.61,.10,.61);
+  round(room,m.wood,-2.38,.37,1.63,.46,.080);
+  round(room,m.section,-2.38,.17,1.63,.15,.34);
+  // Low sections preserve the view of the room and its back-wall equipment.
+  box(room,m.plaster,.14,.36,-1.63,.15,.72,3.73);
+  box(room,m.wood,-1.21,.23,-2.61,1.43,.46,1.96);
+  box(room,linen,-1.21,.53,-2.61,1.39,.17,1.91);
+  box(room,blanket,-1.21,.64,-2.26,1.40,.06,1.10);
+  for (const x of [-1.55,-.87]) box(room,linen,x,.68,-3.28,.56,.14,.37);
+  box(room,cloth,3.82,.43,-.46,.83,.84,2.01);
+  box(room,linen,3.82,.88,-.46,.89,.08,2.08);
+  box(room,m.slab,3.82,.927,-.19,.47,.015,.57);
 }
 
 export function buildHouse(scene) {
-  const { w,d,h } = HOUSE;
-  const plot = group(scene);
-  const house = group(plot), cut = group(house), whole = group(house);
-  const m = {
-    wall:mat(0xf3ede0,{map:finish('wall',3,2)}), base:mat(0x8d9686), stone:mat(0xc5baa6),
-    frame:mat(0x354847), glass:mat(0x9eb9bd,{roughness:.25,metalness:.13}),
-    double:mat(0x65989b,{roughness:.19,metalness:.22}), door:mat(0x597064),
-    shade:mat(0xd2c8aa), roof:mat(0x995438), tile:mat(0xffffff), wood:mat(0x7a5542),
-    slab:mat(0xaaa193), floor:mat(0xffffff,{map:finish('tile',5,4)}), insulation:mat(0xd8ac54),
-  };
-  box(house,m.slab,0,-.175,0,w+.15,.34,d+.15);
-  box(house,m.floor,0,-.026,0,w,.057,d);
-  const openings = [
-    facade(house,0,-d/2,Math.PI,w,[[-3.15,1.52,1,2.12],[0,1.25,1.04,2.12],[3.25,1.46,1,2.12]],h,m),
-    facade(house,-w/2,0,-Math.PI/2,d,[[1.05,1.38,.91,2.10]],h,m),
-    facade(whole,w/2,0,Math.PI/2,d,[[-.74,1.48,1.03,2.14]],h,m),
-    facade(whole,0,d/2,0,w,[[-2.8,2.13,.85,2.17],[.08,1.03,0,2.2],[2.97,1.64,1.02,2.12]],h,m),
+  const plot = group(scene), whole = group(plot), cut = group(plot);
+  const m = finishes(), rear = group(plot);
+  const windows = [
+    ...facade(rear,m,0,-d/2,Math.PI,w,[[-3.26,1.55,.82,1.88],[2.45,1.82,.85,1.94]]),
+    ...facade(rear,m,-w/2,0,-Math.PI/2,d,[[-.38,1.76,.95,2.07]]),
+    ...facade(whole,m,w/2,0,Math.PI/2,d,[[1.47,1.59,.83,1.99]]),
+    ...facade(whole,m,0,d/2,0,w,[[-2.81,1.92,.85,2.03],[.02,1.05,0,2.16],[2.86,1.53,.91,2.04]]),
   ];
-  gable(house,-w/2,m.wall); gable(whole,w/2,m.wall);
-  for (const side of [-1,1]) roof(whole,0,w+.63,side,m);
-  ridge(whole,0,w+.63,m);
-  roof(cut,-3.43,3.83,-1,m); ridge(cut,-3.43,3.83,m);
-  box(cut,m.slab,-3.43,h-.077,-d/4,3.72,.15,d/2+.14);
-  for (const px of [-4.62,-2.18]) {
-    const rafter = box(cut,m.wood,px,h+HOUSE.rise/2-.16,-d/4,.15,.19,Math.hypot(d/2,HOUSE.rise));
-    rafter.rotation.x = -Math.atan2(HOUSE.rise,d/2);
-  }
-  for (const [z,dir,len] of [[d/2,0,w],[0,Math.PI/2,d]]) {
-    const side = group(cut,dir ? w/2 : 0,0,z); side.rotation.y = dir;
-    box(side,m.wall,0,.185,0,len,.37,.26);
-    box(side,m.base,0,.125,.13,len,.25,.046);
-  }
-  box(cut,m.wall,-.27,.65,1.84,.17,1.30,3.69);
-  for (const [x,width] of [[-3.6,2.8],[-.35,1.45],[2.65,2.8],[4.74,.52]]) {
-    box(cut,m.wall,x,h/2,-.57,width,h,.14);
-  }
-  for(const x of [-1.45,1.10]) box(cut,m.wall,x,.67,-2.26,.15,1.34,3.25);
-  const bed = mat(0xd0b99a), cover = mat(0xa05d42), oak = mat(0x997458);
-  box(cut,oak,-.57,.23,-2.76,1.10,.46,1.92);
-  box(cut,bed,-.57,.50,-2.76,1.08,.16,1.91);
-  box(cut,cover,-.57,.60,-2.56,1.10,.09,1.39);
-  box(cut,mat(0xf5edda),-.57,.61,-3.52,.70,.14,.32);
-  box(cut,oak,.73,.44,-3.31,.35,.87,.77);
-  const appliances = furnish(house,h);
-  const chimney = group(whole,-3.1,3.32,-1.92);
-  box(chimney,m.wall,0,.52,0,.61,1.18,.56);
-  box(chimney,m.roof,0,1.15,0,.77,.13,.73);
+  gable(rear,m,-w/2); gable(whole,m,w/2);
+  const roofSample = group(cut);
+  roof(roofSample,m,ROOF_SLICE.x,ROOF_SLICE.width);
+  roof(whole,m,0,w+.56);
+  const front = cutEdge(cut,m,0,d/2,0,w+.32);
+  const side = cutEdge(cut,m,w/2,0,Math.PI/2,d-.34);
+  const ceiling = group(cut,ROOF_SLICE.x+.39,h+.22,.21);
+  box(ceiling,m.insulation,0,.07,0,ROOF_SLICE.width+.17,.236,d-.06);
+  box(ceiling,m.slab,0,-.094,0,ROOF_SLICE.width+.23,.086,d+.01);
+  box(plot,m.floor,0,-.068,0,w+.05,.136,d+.05);
+  const base = group(plot);
+  box(base,m.slab,0,-.246,0,w+.31,.225,d+.31);
+  box(base,m.floorCore,0,-.456,0,w+.31,.197,d+.31);
+  box(base,m.section,0,-.607,0,w+.43,.12,d+.43);
+  furnish(cut,m);
 
-  // Cor em corte para indicar melhorias de U, sem inferir materiais ou espessuras reais.
-  const cutWall = box(cut,m.insulation,w/2,.38,0,.22,.045,d);
-  const frontWall = box(cut,m.insulation,0,.38,d/2,w,.045,.22);
-  const outerWall = box(whole,mat(0xe0d8bc),w/2+.135,.16,0,.046,.31,d);
-  const roofFill = box(cut,m.insulation,-3.43,h+.018,-d/4,3.79,.11,d/2+.19);
-  const roofEdge = box(whole,m.insulation,0,h-.033,d/2+.161,w+.23,.065,.12);
-  const floorFill = box(house,m.insulation,0,-.21,d/2+.079,w+.12,.10,.025);
+  let layers, roofUpgrade;
+  function setView(view) {
+    layers = view === 'layers';
+    cut.visible = view !== 'whole';
+    whole.visible = !cut.visible;
+    roofSample.position.y = layers ? LAYER_RISE : 0;
+    front.edge.position.z = d/2 + (layers ? LAYER_GAP : 0);
+    side.edge.position.x = w/2 + (layers ? LAYER_GAP : 0);
+    base.position.y = layers ? -.52 : 0;
+    ceiling.visible = layers && roofUpgrade;
+  }
+  function update({ roof, walls, floor, win, shade }) {
+    const colour = (state, baseColour) => state === 'lower' ? OCHRE : state === 'higher' ? BRICK : baseColour;
+    roofUpgrade = roof === 'lower';
+    ceiling.visible = layers && roofUpgrade;
+    front.lining.visible = side.lining.visible = walls === 'lower';
+    m.roof.color.setHex(colour(roof,0x996854));
+    m.wallCore.color.setHex(walls === 'higher' ? BRICK : 0xb48268);
+    m.floorCore.color.setHex(colour(floor,0xa09583));
+    m.glass.color.setHex(win === 'higher' ? 0xb9978c : 0x94b7c4);
+    for (const { trim, pane, blind, height } of windows) {
+      pane.visible = win === 'lower';
+      for (const member of trim) member.material = pane.visible ? m.upgradedFrame : m.frame;
+      blind.visible = shade < .995;
+      blind.scale.y = (height+.11)*(1-shade);
+    }
+  }
+  return { plot, setView, update };
+}
 
-  // Base da maquete, passeio e unidade exterior fora da parede.
-  const garden = mat(0xa9ac86), earth = mat(0xbdb39a), path = mat(0xd4cab3);
-  box(plot,earth,0,-.63,0,13.8,.46,10.85);
-  box(plot,garden,0,-.39,0,13.82,.085,10.87);
-  box(plot,path,0,-.346,0,w+.73,.07,d+.72);
-  box(plot,path,.08,-.304,4.89,1.62,.08,1.10);
-  box(plot,m.stone,.08,-.215,d/2+.31,1.47,.17,.66);
-  box(plot,m.stone,5.85,-.196,.22,1.15,.26,.69);
-
-  const solar = group(scene);
-  mesh(solar,new T.SphereGeometry(.52,20,12),new T.MeshBasicMaterial({color:0xf6c85b}),0,0,0,false);
-  return { plot, house, cut, whole, solar, appliances, openings, cutWall, frontWall,
-    outerWall, roofFill, roofEdge, floorFill };
+export function flowAnchor(key, view) {
+  const layers = view === 'layers';
+  return {
+    roof: [view === 'whole' ? -w*.16 : ROOF_SLICE.x, h+rise+(layers ? LAYER_RISE : 0),0],
+    walls: [w/2+(layers ? LAYER_GAP : 0),view === 'whole' ? 1.1 : .34, -d*.22],
+    win: [3.2,1.42,view === 'whole' ? d/2 : -d/2],
+    floor: [1.37,layers ? -.72 : -.31,d/2],
+    air: [-.39,view === 'whole' ? 1.03 : .58,d/2+(layers ? LAYER_GAP : 0)],
+    tb: [-w/2,.075,d/2],
+  }[key];
 }

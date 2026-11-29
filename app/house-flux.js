@@ -1,29 +1,27 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { EL } from './house-geo.js?v=78c8d49654';
-import { HOUSE } from './house-shell.js?v=78c8d49654';
-import { fmt } from './shared.js?v=78c8d49654';
+import { EL } from './house-geo.js?v=53469ab929';
+import { flowAnchor } from './house-shell.js?v=53469ab929';
+import { fmt } from './shared.js?v=53469ab929';
 
-const { w, d, h, rise } = HOUSE;
 const UP = new T.Vector3(0, 1, 0);
-// One anchor per component. Both views share the same thermal balance; the
-// cut removes walls for visibility, not from the calculation.
+// The section removes surfaces for visibility; the anchors follow the displaced layers.
 const FLOWS = [
-  ['roof', 'Telhado', [-3.43, h + rise * .60, -d * .20], [0, 1, -.20]],
-  ['walls', 'Paredes', [w / 2, .35, -1.43], [1, .38, 0]],
-  ['win', 'Janelas', [0, 1.58, -d / 2], [0, .40, -1]],
-  ['floor', 'Chão', [1.83, -.16, d / 2], [0, -.86, .65]],
-  ['air', 'Renovação de ar', [.08, 1.10, d / 2], [.10, .26, 1]],
-  ['tb', 'Pontes térmicas', [-w / 2, .06, d / 2], [-.66, .08, .80]],
+  ['roof', 'Telhado', [-.12, 1, -.16]],
+  ['walls', 'Paredes', [1, .34, -.18]],
+  ['win', 'Janelas', [0, .56, -1]],
+  ['floor', 'Chão', [.16, -.89, .55]],
+  ['air', 'Renovação de ar', [.12, .28, 1]],
+  ['tb', 'Pontes térmicas', [-.75, .06, .78]],
 ];
 
 export function makeFlux(layer, legend) {
   const root = new T.Group();
   const stemGeometry = new T.CylinderGeometry(1, 1, 1, 10);
   const tipGeometry = new T.ConeGeometry(1, 1, 14);
-  const rows = FLOWS.map(([key, name, start, direction]) => {
+  const rows = FLOWS.map(([key, name, direction]) => {
     const num = EL[key].num;
     const axis = new T.Vector3(...direction).normalize();
-    const anchor = new T.Vector3(...start);
+    const anchor = new T.Vector3();
     const labelPoint = new T.Vector3();
     const arrow = new T.Group();
     // Annotate the section even when the corresponding surface is cut away.
@@ -42,18 +40,20 @@ export function makeFlux(layer, legend) {
     return { key, name, num, axis, anchor, labelPoint, arrow, material, stem, tip, badge, line };
   });
 
-  function update({ mode, losses }) {
-    const maximum = Math.max(1, ...rows.map(({ key }) => Math.abs(losses[key])));
+  function update({ mode, losses },view) {
     for (const row of rows) {
       const { key, name, num, axis, anchor, arrow, material, stem, tip, badge, line } = row;
       const watts = mode === 'none' ? 0 : losses[key];
       const inward = mode === 'cool' && watts > 0;
-      const fraction = Math.sqrt(Math.abs(watts) / maximum);
-      const length = .65 + 1.18 * fraction, radius = .056 + .066 * fraction;
-      const tipLength = .25 + .19 * fraction, shaft = length - tipLength * .88;
+      const amount = Math.abs(watts);
+      // One scale across settings: a smaller heat flow always gives a smaller arrow.
+      const fraction = Math.sqrt(amount / (amount + 1000));
+      const length = .42 + 1.62 * fraction, radius = .035 + .088 * fraction;
+      const tipLength = .17 + .31 * fraction, shaft = length - tipLength * .88;
       const direction = inward ? 'in' : 'out';
-      arrow.visible = Math.abs(watts) >= .5;
+      arrow.visible = amount >= .5;
       line.hidden = badge.hidden = !arrow.visible;
+      anchor.set(...flowAnchor(key,view));
       const outside = arrow.position.copy(anchor);
       if (inward) outside.addScaledVector(axis, length);
       arrow.quaternion.setFromUnitVectors(UP, axis.clone().multiplyScalar(inward ? -1 : 1));

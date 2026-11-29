@@ -4,7 +4,7 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
-A calculadora abre com uma maquete de uma moradia. O corte e o exterior são interactivos. A vista reage ao Verão, à protecção solar, ao isolamento e ao aparelho seleccionado. O painel apresenta o custo e a diferença face ao consumo médio. A maquete é ilustrativa; os valores saem do modelo térmico. Sem WebGL2, a calculadora mantém o corte 2D.
+A calculadora abre com uma maquete interactiva. A vista Camadas separa telhado, paredes e chão e assinala as diferenças face aos valores de referência, incluindo as janelas e a protecção solar. O aparelho tem uma vista de pormenor, com o rendimento em uso no cenário. A maquete é esquemática; os valores saem do modelo térmico. Sem WebGL2, a calculadora mantém o corte 2D.
 
 ## O que a página responde
 
@@ -57,10 +57,12 @@ app/test_model.mjs    teste de paridade
 gen_metodo.py         gera app/metodo/index.html (equações em KaTeX)
 tools/gen_house.py    desenha o corte da casa em SVG
 tools/version_assets.py  mete hash do conteúdo nos URLs de CSS e JS
-app/house-view.js     câmara, interacção e actualização da vista 3D
-app/house-flux.js     setas e legenda dos fluxos na maquete
-app/house-shell.js    envolvente e acabamentos da maquete
-app/house-objects.js  mobiliário, aparelhos e texturas
+app/house-view.js     controlos da maquete e ligação ao cenário
+app/house-render.js   câmaras e render do corte e do aparelho
+app/house-flux.js     setas e legenda dos fluxos
+app/house-shell.js    corte, exterior e camadas da envolvente
+app/house-objects.js  aparelhos instalados e em pormenor
+app/house-mesh.js     primitivas de geometria e materiais
 tools/check_house.py  teste de navegador: 3D, 2D, navegação e layout
 publish.sh            build e publicação
 ```
