@@ -1,7 +1,9 @@
-import { mountSettings } from './settings-panel.js?v=21bb07ae4e';
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey } from './model.js?v=21bb07ae4e';
-import { EL, FLAT_EL } from './house-geo.js?v=21bb07ae4e';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=21bb07ae4e';
+import { mountSettings } from './settings-panel.js?v=f1f842838b';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey } from './model.js?v=f1f842838b';
+import { planDefaults, planFor, planName } from './apartment-plan.js?v=f1f842838b';
+import { drawPlan, mountPlanPicker } from './plan-picker.js?v=f1f842838b';
+import { EL, FLAT_EL } from './house-geo.js?v=f1f842838b';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=f1f842838b';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -226,9 +228,10 @@ function buildControls(mode) {
   (mode === 'cool' ? EFFC : EFF).forEach((c) => makeCtl(c, $('#ctls-eff')));
 }
 
-const dwellingSelect = $('#dwelling');
-dwellingSelect.addEventListener('change', () => {
-  state.dwelling = dwellingSelect.value;
+const syncPlans = mountPlanPicker($('#planPicker'), plan => {
+  const dwelling=plan?'flat':'house';
+  if (state.dwelling===dwelling && (!plan || state.plan===plan.id)) return;
+  Object.assign(state, planDefaults(plan ?? planFor(DEFAULTS.plan)), {dwelling});
   buildControls(modeOf(state));
   render();
 });
@@ -244,17 +247,11 @@ if (seasonTop) {
 }
 
 /* ---------- painel lateral ---------- */
-function inspect(name) {
-  if (name === 'env') preview?.inspectLayers();
-  if (name === 'apar') preview?.inspectDevice();
-}
 const settings = mountSettings($('#dock'), {
   trigger: $('#adjust'),
   onToggle: (open) => { document.body.dataset.settings = open ? 'open' : 'closed'; preview?.reframe(); },
-  onSelect: inspect,
 });
-$('#modelEdit').addEventListener('click', event => settings.open('apar',event.currentTarget));
-$('#modelEditInsulation').addEventListener('click', event => settings.open('env',event.currentTarget));
+$('#browsePlans').addEventListener('click', event => settings.open('casa',event.currentTarget));
 $('#jumpResults').addEventListener('click', () => { settings.close(); $('#sec-real').closest('details').open = true; });
 
 /* ---------- chips ---------- */
@@ -380,8 +377,14 @@ function wave(g, x1, y1, x2, y2, w) {
 }
 
 function drawHouse(r) {
-  const svg = $('#house');
+  const svg = $('#house'), blueprint = $('#flatBlueprint');
   const flat = state.dwelling === 'flat';
+  svg.toggleAttribute('hidden',flat);
+  blueprint.toggleAttribute('hidden',!flat);
+  if (flat && blueprint.dataset.plan !== state.plan) {
+    drawPlan(blueprint,planFor(state.plan),true);
+    blueprint.dataset.plan=state.plan;
+  }
   const anchors = flat ? FLAT_EL : EL;
   svg.dataset.dwelling = state.dwelling;
   svg.setAttribute('aria-label',flat ? 'Corte do apartamento com os fluxos de calor' : 'Corte da moradia com os fluxos de calor');
@@ -417,7 +420,7 @@ function drawHouse(r) {
     labels.appendChild(n);
   }
 
-  $('#houseKey').textContent = visible.map((k) => `${anchors[k].num} ${LOSS_NAMES[k]}`).join(' · ');
+  $('#houseKey').textContent = flat ? '' : visible.map((k) => `${anchors[k].num} ${LOSS_NAMES[k]}`).join(' · ');
   $('#tOut').textContent = `${fmt(state.tOut, autoDec(state.tOut))} °C na rua`;
   $('#tIn').textContent = `${fmt(state.tIn, autoDec(state.tIn))} °C`;
   $('#houseCap').innerHTML = cool
@@ -577,9 +580,10 @@ function drawEquiv(r) {
 
 /* ---------- hipoteses ---------- */
 function drawHyps(r) {
-  const building = state.dwelling === 'flat' ? 'Apartamento de piso intermédio' : 'Moradia isolada';
+  const flat = state.dwelling === 'flat';
+  const building = flat ? `Apartamento ${planFor(state.plan).type} de piso intermédio` : 'Moradia isolada';
   $('#hyp1').innerHTML = `${building}, <b>${fmt(state.area)} m²</b> úteis e <b>${fmt(state.occupants, autoDec(state.occupants))}</b> ocupantes. `
-    + (r.geom.roofArea ? 'Telhado e pavimento expostos.' : 'Duas fachadas exteriores; as divisões vizinhas são assumidas à mesma temperatura.');
+    + (r.geom.roofArea ? 'Telhado e pavimento expostos.' : `${r.geom.faces.length} ${r.geom.faces.length === 1 ? 'fachada exterior' : 'fachadas exteriores'}. As fracções vizinhas são assumidas à mesma temperatura.`);
   if (r.mode === 'cool') { drawCoolHyps(r); return; }
   const n = state.occupants;
   const occ = fmt(n, autoDec(n));
@@ -872,11 +876,14 @@ function render() {
   const month = fmt(c.eurMonth, 0);
   $('#eurMonth').textContent = month;
   const flat = state.dwelling === 'flat';
-  dwellingSelect.value = state.dwelling;
-  $('#sceneDwelling').textContent = flat ? 'Apartamento' : 'Moradia';
+  const plan = flat ? planFor(state.plan) : null;
+  const sides = r.geom.faces.length;
+  syncPlans(state);
+  $('#sceneDwelling').textContent = flat ? `Apartamento ${plan.type}` : 'Moradia';
+  $('#sceneAppliance').textContent = DEVICE_NAMES[c.id];
   $('#dwellingHint').textContent = flat
-    ? `Duas fachadas exteriores. A planta 3D ilustra um T3 de ${fmt(DEFAULTS.area)} m².`
-    : 'Quatro fachadas, telhado e pavimento sobre o solo.';
+    ? `Piso intermédio · ${sides} ${sides===1?'fachada exterior':'fachadas exteriores'}`
+    : 'Quatro fachadas, telhado e pavimento sobre o solo';
   $('#envBoundary').hidden = !flat;
   $('[data-preset=meio]').textContent = flat ? 'Vidro duplo' : 'Telhado e vidros';
   $('#stageArea').textContent = `${fmt(state.area, 0)} m²`;
@@ -979,7 +986,7 @@ function render() {
   $('#presetNote').innerHTML = (uTxt ? `<span class="custom">${uTxt}</span>` : '') + `
     <span><b>Paredes</b><i>${fmt(state.uWall, 2)}</i></span>
     ${flat ? '' : `<span><b>Telhado</b><i>${fmt(state.uRoof, 2)}</i></span>
-    <span><b>Chão</b><i>${fmt(state.uFloor, 2)}</i></span>`}
+    ${flat ? '' : `<span><b>Chão</b><i>${fmt(state.uFloor, 2)}</i></span>`}`}
     <span><b>Vidros</b><i>${fmt(r.geom.winArea, 1)} m² · U ${fmt(state.uWin, 2)}</i></span>
     <span><b>Ar</b><i>${fmt(state.ach, 1)} ren/h</i></span>
     <span><b>Pontes</b><i>${fmt(state.tbShare * 100, 0)}%</i></span>
@@ -1008,14 +1015,13 @@ function syncURL() {
 let preview;
 let previewData;
 function updatePreview(result, system) {
-  previewData = { state: { ...state }, result, system, baseline: DEFAULTS };
+  previewData = { state: { ...state }, result, system };
   preview?.update(previewData);
 }
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=21bb07ae4e').then(({ mountHouse }) => {
+import('./house-view.js?v=f1f842838b').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
-  inspect(settings.active);
 }).catch((error) => console.info('Vista 2D disponível:', error.message));

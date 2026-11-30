@@ -15,7 +15,7 @@ def check_scenario(browser, base, width, dwelling, summer):
     resp = page.goto(base+"?"+urlencode(params),wait_until="domcontentloaded")
     assert resp.ok, resp.status
     house = dwelling == 'house'
-    expect(page.locator('#sceneDwelling')).to_have_text('Moradia' if house else 'Apartamento')
+    expect(page.locator('#sceneDwelling')).to_have_text('Moradia' if house else 'Apartamento T3')
     expect(page.locator('#sceneIn')).to_have_text(f'{params["ti"]} °C')
     expect(page.locator('#stageArea')).to_have_text('120 m²')
     expect(page.locator('#defLede')).to_contain_text(f'{params["ti"]} °C')

@@ -1,4 +1,4 @@
-export function mountSettings(root, { trigger, onSelect, onToggle }) {
+export function mountSettings(root, { trigger, onToggle }) {
   const tabs = [...root.querySelectorAll('[role=tab]')];
   const panes = root.querySelector('#dockPanes');
   let selected = tabs[0], opener;
@@ -12,7 +12,6 @@ export function mountSettings(root, { trigger, onSelect, onToggle }) {
       document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
     }
     panes.scrollTop = 0;
-    onSelect(tab.dataset.pane);
   }
 
   function open(name, from = trigger) {
@@ -48,5 +47,5 @@ export function mountSettings(root, { trigger, onSelect, onToggle }) {
     });
   });
 
-  return { open, close, get active() { return root.hidden ? null : selected.dataset.pane; } };
+  return { open, close };
 }

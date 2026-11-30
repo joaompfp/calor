@@ -5,6 +5,8 @@
 // Casa de partida: T3 de 80 m2 uteis num apartamento de piso intermedio,
 // construcao anterior a 1990, 2,5 ocupantes. Ver /calor/metodo/.
 
+import { faceLength, planDefaults, planFor, REFERENCE_PLAN } from './apartment-plan.js?v=f1f842838b';
+
 export const ISO = { low: 20, high: 24, sLow: 23, sHigh: 26 };
 
 // Arrefecimento. O sol pesa mais do que o ar: em Lisboa, a media das maximas
@@ -26,11 +28,10 @@ export const DWELLINGS = Object.freeze({
 
 export const DEFAULTS = {
   dwelling: 'flat',
-  area: 80,          // m2 uteis
+  ...planDefaults(REFERENCE_PLAN),
   floors: 1,         // pisos aquecidos
   height: 2.6,       // m, pe direito
   winFrac: 0.15,     // fraccao da area em vaos (so usada se winM2 faltar)
-  winM2: 12,         // m2 de vaos, medidos na casa
   tIn: 20,           // C
   tOut: 12.3,        // C, normal de referencia do IPMA (1991-2020)
   tGround: 14,       // C
@@ -39,7 +40,6 @@ export const DEFAULTS = {
   achMech: 0,        // renovacoes/hora mecanicas (VMC)
   hrs: 0,            // eficiencia de recuperacao de calor da VMC
   tbShare: 0.10,     // pontes termicas, fraccao da transmissao
-  occupants: 2.5,
   occW: 72,          // W sensiveis por pessoa
   occHours: 15,      // h/dia em casa
   applWh: 2.5,       // kWh/dia de aparelhos e luz
@@ -85,11 +85,12 @@ export const PRESETS = {
 
 // Arquetipos do parque portugues: a casa e o aquecimento que lhe costuma
 // corresponder. Todos avaliados a 20 C dentro e 12,3 C na rua.
+const smallFlat = planFor('t2-passante');
 export const TYPES = [
   {
     id: 't2', sys: 'el', name: 'T2 antigo',
-    desc: 'Apartamento de 60 m², 2 ocupantes, vidro simples',
-    s: { area: 60, floors: 1, occupants: 2, winM2: 9 },
+    desc: `Apartamento passante de ${smallFlat.area} m², ${smallFlat.occupants} ocupantes, vidro simples`,
+    s: planDefaults(smallFlat),
   },
   {
     id: 't3', sys: 'el', name: 'Apartamento T3 antigo',
@@ -183,15 +184,18 @@ export function dwellingGeometry(s) {
   const detached = s.dwelling === 'house';
   const floors = detached ? (s.floors || 1) : 1;
   const footprint = s.area / floors;
-  const w = Math.sqrt(footprint * 8 / 6.25);
+  const plan = planFor(s.plan);
+  const [baseW,baseD] = detached ? [8,6.25] : plan.size;
+  const w = Math.sqrt(footprint * baseW / baseD);
   const d = footprint / w;
   const perim = 2 * (w + d);
-  const facadeLength = detached ? perim : 2 * w;
+  const faces = detached ? ['front','back','left','right'] : plan.faces;
+  const facadeLength = faces.reduce((sum,side) => sum + faceLength(side,w,d),0);
   const facadeArea = facadeLength * s.height * floors;
   const winArea = Math.min(facadeArea, s.winM2 ?? s.winFrac * s.area);
   const wallArea = facadeArea - winArea;
   const exposedSlab = detached ? footprint : 0;
-  return { footprint, w, d, perim, facadeLength, facadeArea, winArea, wallArea,
+  return { footprint, w, d, perim, faces, facadeLength, facadeArea, winArea, wallArea,
     roofArea: exposedSlab, groundArea: exposedSlab, V: s.area * s.height };
 }
 

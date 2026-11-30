@@ -5,6 +5,7 @@ versionamento, um HTML novo apanha CSS e JS antigos do cache do browser e o
 cabecalho aparece sem estilos. Correr antes de publicar.
 """
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -13,7 +14,7 @@ APP = ROOT / "app"
 MODULES = ["app.js", "settings-panel.js", "model.js", "house-geo.js", "shared.js", "invest.js", "metodo.js",
            "house-view.js", "house-shell.js", "house-objects.js", "house-flux.js", "house-mesh.js",
            "house-render.js", "house-envelope.js", "house-materials.js", "house-site.js",
-           "apartment-plan.js", "apartment-interior.js", "apartment-building.js"]
+           "plan-data.js", "apartment-plan.js", "apartment-interior.js", "apartment-building.js", "plan-picker.js"]
 FILES = ["style.css", "lab.css", *MODULES]
 PAGES = ["index.html", "metodo/index.html", "investimento/index.html"]
 PAT = re.compile(r"\?v=[0-9a-f]{10}")
@@ -43,7 +44,17 @@ def patch(path, pairs):
     return False
 
 
+def generate_plans():
+    data = json.loads((ROOT / "plans.json").read_text(encoding="utf-8"))
+    module = "// Gerado a partir de plans.json por tools/version_assets.py.\nexport default "
+    module += json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    path = APP / "plan-data.js"
+    if not path.exists() or path.read_text(encoding="utf-8") != module:
+        path.write_text(module, encoding="utf-8")
+
+
 def main():
+    generate_plans()
     v = digest()
     changed = []
     for name in PAGES:

@@ -15,15 +15,26 @@ Quatro camadas de modelacao, por ordem de entrada no calculo:
   4. aquecimento intermitente: H horas por dia, com arrefecimento exponencial
      nas horas em que o sistema esta desligado
 """
+import json
 import math
+from pathlib import Path
+from typing import TypedDict
 
-A, FLOORS, H_M = 80.0, 1, 2.6       # m2 uteis, pisos, pe direito por piso
+PLAN_DATA = json.loads(Path(__file__).with_name("plans.json").read_text(encoding="utf-8"))
+PLANS = {plan["id"]: plan for plan in PLAN_DATA["plans"]}
+REFERENCE_PLAN = PLANS[PLAN_DATA["default"]]
+
+A, FLOORS, H_M = REFERENCE_PLAN["area"], 1, 2.6    # m2 uteis, pisos, pe direito por piso
 FOOT = A / FLOORS                     # m2 de planta por piso
 _W = math.sqrt(FOOT * 8 / 6.25)
 _D = FOOT / _W
 PERIM = 2 * (_W + _D)
-WINFRAC = 0.15
-A_WIN = WINFRAC * A
+def plan_glazing(plan):
+    return round(sum(width * (top - bottom) for side in plan["windows"].values()
+                     for _, width, bottom, top in side), 1)
+
+
+A_WIN = plan_glazing(REFERENCE_PLAN)
 V = A * H_M
 U_WALL, U_ROOF, U_FLOOR, U_WIN = 1.5, 2.0, 1.0, 5.0   # W/m2K, pre-1990 sem isolamento
 T_IN, T_OUT, T_GROUND = 20.0, 12.3, 14.0
@@ -34,7 +45,7 @@ ISO_LOW, ISO_HIGH = 20.0, 24.0        # ISO 7730, conforto de inverno
 ISO_S_LOW, ISO_S_HIGH = 23.0, 26.0    # ISO 7730 classe B, conforto de verao
 
 # ---- ganhos internos (camada 2)
-OCC, W_OCC = 2.5, 72.0                # pessoas, W sensiveis por pessoa (1,2 met)
+OCC, W_OCC = REFERENCE_PLAN["occupants"], 72.0                # pessoas, W sensiveis por pessoa (1,2 met)
 OCC_HOURS = 15.0                      # h/dia em casa
 APPL_WH = 2.5                         # kWh/dia electricos nao termicos
 APPL_TO_HEAT = 0.75                   # fraccao libertada dentro de casa
@@ -53,25 +64,36 @@ T_SETBACK = 17.0                      # C, temperatura apos desligar
 HEAT_HRS = 24.0                       # h/dia com o sistema ligado
 
 
-def envelope_areas(win_m2=None, detached=False):
-    facade_area = (PERIM * FLOORS if detached else 2 * _W) * H_M
-    aw = min(facade_area, A_WIN if win_m2 is None else win_m2)
+def glazing_and_faces(plan, detached):
+    if detached:
+        return A_WIN, PERIM * FLOORS
+    width, depth = plan["size"]
+    scale = math.sqrt(plan["area"] / (width * depth))
+    length = sum(width if side in {"front", "back"} else depth for side in plan["windows"])
+    return plan_glazing(plan), length * scale
+
+
+def envelope_areas(win_m2=None, detached=False, plan=REFERENCE_PLAN):
+    glazing, face_length = glazing_and_faces(plan, detached)
+    facade_area = face_length * H_M
+    aw = min(facade_area, glazing if win_m2 is None else win_m2)
     exposed_slab = FOOT if detached else 0.0
     return facade_area - aw, aw, exposed_slab
 
 
 def load(T_in=T_IN, T_out=T_OUT, Uw=U_WALL, Ur=U_ROOF, Uf=U_FLOOR, Uwin=U_WIN, ach=ACH,
-         ach_mech=0.0, hrs=0.0, win_m2=None, detached=False):
+         ach_mech=0.0, hrs=0.0, win_m2=None, detached=False, plan=REFERENCE_PLAN):
     """Perdas brutas [W], sem ganhos internos.
 
     ach e a infiltracao natural; ach_mech e a ventilacao mecanica, da qual
     so a fraccao (1 - hrs) atravessa a envolvente como calor perdido.
     """
     d, df = T_in - T_out, T_in - T_GROUND
-    awall, aw, exposed_slab = envelope_areas(win_m2, detached)
+    awall, aw, exposed_slab = envelope_areas(win_m2, detached, plan)
     trans = awall * Uw * d + exposed_slab * Ur * d + exposed_slab * Uf * df + aw * Uwin * d
     ach_eff = ach + ach_mech * (1 - hrs)
-    return trans * (1 + TB_SHARE) + 0.34 * ach_eff * V * d
+    volume = V if detached else plan["area"] * H_M
+    return trans * (1 + TB_SHARE) + 0.34 * ach_eff * volume * d
 
 
 def flat_loss(T_in=T_IN, Uw=U_WALL, Uwin=U_WIN, ach=ACH, win_m2=None):
@@ -94,9 +116,22 @@ EER, EER_HP, EER_OLD = 3.0, 3.5, 2.2  # kWh de frio por kWh electrico
 AC_SHARE = 16.6                       # % dos alojamentos com AC, Censos 2021
 
 
+class CoolingBalance(TypedDict):
+    parts: dict[str, float]
+    q_gross: float
+    q_net: float
+    gains: float
+    H: float
+    Cg: float
+    sol_win: float
+    sol_roof: float
+    S: float
+    t_eq: float
+
+
 def cool_load(T_in=ISO_S_HIGH, T_out=COOL["t_out_ref"], Uw=U_WALL, Ur=U_ROOF, Uf=U_FLOOR,
               Uwin=U_WIN, ach=ACH, win_m2=None, shade=SHADE, shgc=COOL["shgc"], occ=OCC,
-              appl_wh=APPL_WH, appl_to_heat=APPL_TO_HEAT, tb=TB_SHARE, detached=False):
+              appl_wh=APPL_WH, appl_to_heat=APPL_TO_HEAT, tb=TB_SHARE, detached=False, plan=REFERENCE_PLAN) -> CoolingBalance:
     """Balanco de arrefecimento [W] a uma temperatura interior.
 
     Positivo entra em casa, negativo sai. Ao contrario do Inverno, o chao
@@ -104,9 +139,10 @@ def cool_load(T_in=ISO_S_HIGH, T_out=COOL["t_out_ref"], Uw=U_WALL, Ur=U_ROOF, Uf
     excesso sol-ar de 8 K, que e o que faz dos ultimos pisos fornos.
     """
     d_out, d_gnd = T_out - T_in, T_GROUND - T_in
-    awall, aw, exposed_slab = envelope_areas(win_m2, detached)
+    awall, aw, exposed_slab = envelope_areas(win_m2, detached, plan)
     c_roof, c_wall, c_win = exposed_slab * Ur, awall * Uw, aw * Uwin
-    c_gnd, c_air = exposed_slab * Uf, 0.34 * ach * V
+    volume = V if detached else plan["area"] * H_M
+    c_gnd, c_air = exposed_slab * Uf, 0.34 * ach * volume
     c_tb = tb * (c_roof + c_wall + c_win)
     H = c_roof + c_wall + c_win + c_tb + c_air
     sol_win = aw * COOL["sol_day"] * shgc * shade * 1000 / 24
@@ -395,6 +431,11 @@ def fixture():
             "el": reab_e * P_EL,
             "hp": reab_e * P_EL / 3.5,
         },
+        "plantas": {
+            key: {"qGross": load(plan=plan), "veraoQNet": cool_load(plan=plan, occ=plan["occupants"])["q_net"],
+                  "facadeArea": glazing_and_faces(plan, False)[1] * H_M}
+            for key, plan in PLANS.items()
+        },
         "frio": {"qGross": load(T_out=0.0)},
         "moradia": {"qGross": load(detached=True), "veraoQNet": cool_load(detached=True)["q_net"]},
         "med": {
@@ -418,11 +459,9 @@ def fixture():
 
 
 if __name__ == "__main__":
-    import json
     import sys
     if "--fixture" in sys.argv:
-        from pathlib import Path as _P
-        out = _P(__file__).resolve().parent / "app" / "expected.json"
+        out = Path(__file__).resolve().parent / "app" / "expected.json"
         out.write_text(json.dumps(fixture(), indent=2, ensure_ascii=False))
         print(f"escrito {out}")
     else:

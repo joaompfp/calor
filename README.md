@@ -4,15 +4,15 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
-A cena 3D abre no interior de um apartamento T3: três quartos com janela, sala com varanda, cozinha separada, casa de banho e entrada pelo patamar. A vista Exterior mostra a fracção no prédio. Aparelho aproxima a câmara e Camadas compara o isolamento com a referência. Em Ajustar casa pode escolher apartamento ou moradia. O tipo de casa e os demais valores seguem no endereço. Sem WebGL2, o corte 2D representa o tipo escolhido.
+A cena 3D abre no corte de um apartamento T3. Em "Escolher planta", o seletor tem oito opções: T0, T1, dois T2 (passante e de esquina), T3, T4, T5 e moradia isolada. Cada planta tem as suas divisões, portas e vãos; mudar a planta muda a área útil, os vãos e a ocupação de partida, e com eles todas as contas. As vistas são apenas Exterior e Interior, com toggle para os fluxos da envolvente. Um corte 2D (planta desenhada em SVG) substitui o 3D quando WebGL2 não está disponível; a moradia tem corte 2D próprio.
 
 ## O que a página responde
 
-O cenário de partida é um apartamento T3 de 80 m² úteis em piso intermédio, sem isolamento e com vidro simples, com 2,5 ocupantes. O Eurostat (EU-SILC 2024, `ilc_lvho01`) regista 49% das pessoas em apartamentos em Portugal. Os Censos 2021 colocam 51,9% dos alojamentos familiares clássicos entre 60 e 119 m². A planta T3 é ilustrativa e mantém a sua geometria de referência quando se muda a área do cálculo.
+O cenário de partida é um apartamento T3 de 80 m² úteis em piso intermédio, sem isolamento e com vidro simples, com 2,5 ocupantes. O Eurostat (EU-SILC 2024, `ilc_lvho01`) regista 49% das pessoas em apartamentos em Portugal. Os Censos 2021 colocam 51,9% dos alojamentos familiares clássicos entre 60 e 119 m². A cada planta corresponde uma área útil, uma soma de vãos e uma ocupação de partida. Escolher a planta no seletor muda esses três valores, e com eles todas as contas. A área e os restantes valores continuam ajustáveis.
 
 Com 20 °C dentro e 12,3 °C na rua (referência IPMA, 1991-2020), o apartamento pede 1,21 kW após os ganhos internos, 29,2 kWh por dia e 6,7 MWh por época. O custo mensal estimado é de 184 € com radiador eléctrico ou 53 € com bomba de calor.
 
-O apartamento tem duas fachadas exteriores. As lajes e paredes partilhadas são tratadas como estando entre espaços à mesma temperatura. A moradia inclui quatro fachadas, cobertura e pavimento sobre o solo. No Verão, a radiação pelos vidros conta em ambos os cenários; os ganhos da cobertura e a troca pelo pavimento só entram na moradia.
+No apartamento de piso intermédio contam as fachadas com vãos: duas nas plantas passantes (T3, T4, T5 e um dos T2), uma no T0 e no T1, e duas no T2 de esquina, frontal e lateral. Paredes e lajes partilhadas são tratadas como estando à mesma temperatura. A moradia tem quatro fachadas, cobertura e pavimento sobre o solo. No Verão, a radiação pelos vãos conta em todos os cenários; os ganhos da cobertura e a troca pelo pavimento só entram na moradia.
 
 ## Como se reproduz
 
@@ -22,7 +22,7 @@ Tudo o que aparece na página sai de `calc.py`. A versão que corre no browser �
 python3 calc.py                  # imprime o caso base e as variantes
 python3 calc.py --fixture        # reescreve app/expected.json
 node app/test_model.mjs          # paridade Python/JS
-node app/test_apartment.mjs      # planta, portas e vãos
+node app/test_apartment.mjs      # plantas: vãos, portas, acessos e paridade
 ```
 
 Para abrir a app local, servir `app/` no caminho `/calor/`:
@@ -58,9 +58,12 @@ app/test_model.mjs    teste de paridade
 gen_metodo.py         gera app/metodo/index.html (equações em KaTeX)
 tools/gen_house.py    desenha o corte da casa em SVG
 tools/version_assets.py  mete hash do conteúdo nos URLs de CSS e JS
-app/apartment-plan.js      medidas, divisões, portas, vãos e varanda do T3
-app/apartment-interior.js  paredes em corte, pavimentos e mobiliário
-app/apartment-building.js  fachada, caixa de escadas, patamar e rua
+plans.json                 fonte do catálogo: plantas, vãos, portas, varandas
+app/plan-data.js           catálogo em JS, gerado de plans.json no publish
+app/plan-picker.js         galeria das plantas (miniaturas) e desenho do corte 2D
+app/apartment-plan.js      funções de planta: partições, fachadas, posições dos aparelhos
+app/apartment-interior.js  divisões, mobiliário, posições dos aparelhos
+app/apartment-building.js  fachadas e caixa de escadas de cada planta
 app/house-view.js     controlos da cena e ligação ao cenário
 app/house-render.js   perspectiva, iluminação e composição do viewport
 app/house-materials.js texturas e materiais a partir das digitalizações CC0

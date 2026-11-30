@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quanto custa aquecer e arrefecer uma casa em Portugal</title>
-<meta name="description" content="Calculadora de conforto térmico: perdas, défice e custo de aquecer ou arrefecer uma casa portuguesa sem isolamento. Apartamento T3 de 80 m² ou moradia isolada, sete fontes de calor e ar condicionado. Muda a temperatura, a envolvente e os preços.">
+<title>Quanto custa aquecer e arrefecer a sua casa em Portugal</title>
+<meta name="description" content="Calculadora de conforto térmico: perdas, défice e custo de aquecer ou arrefecer a sua casa em Portugal. Oito plantas de exemplo, de T0 a T5 e a moradia isolada, sete fontes de calor e ar condicionado. Mude a temperatura, o isolamento e os preços.">
 <link rel="canonical" href="https://joao.date/calor/">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16x16.png">
@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/calor/style.css?v=21bb07ae4e">
+<link rel="stylesheet" href="/calor/style.css?v=f1f842838b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/calor/lab.css?v=21bb07ae4e">
+<link rel="stylesheet" href="/calor/lab.css?v=f1f842838b">
 </head>
 <body class="lab">
 <main id="main">
@@ -25,7 +25,7 @@
         <div id="modelBadges" class="model-badges" aria-hidden="true" hidden></div>
         <div id="modelRoomPins" class="model-badges" aria-hidden="true" hidden></div>
         <div id="modelDevicePins" class="model-badges device-pins" aria-hidden="true" hidden></div>
-        <div id="modelLayerPins" class="model-badges layer-pins" aria-hidden="true" hidden></div>
+        <div id="modelFallback">
         <!-- CASA:INICIO -->
         <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" data-dwelling="flat" role="img" aria-label="Corte do apartamento com os fluxos de calor">
           <defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
@@ -109,49 +109,20 @@
           <g id="labels"></g>
         </svg>
         <!-- CASA:FIM -->
+          <svg id="flatBlueprint" class="flat-blueprint" role="img" hidden></svg>
+        </div>
       </div>
       <div class="model-tools" id="modelTools" hidden>
         <div class="view-choices" role="group" aria-label="Vista da casa">
           <button type="button" data-view="whole" aria-pressed="false">Exterior</button>
           <button type="button" data-view="cut" aria-pressed="true">Interior</button>
-          <button type="button" data-view="layers" aria-pressed="false" aria-controls="modelCompare modelLayers">Camadas</button>
-          <button type="button" data-view="device" aria-pressed="false" aria-controls="modelEquipment">Aparelho</button>
         </div>
         <div class="view-utilities">
-          <button type="button" id="modelFlux" aria-label="Fluxos de calor" aria-pressed="false" aria-controls="modelLegend">Fluxos</button>
+          <button type="button" id="modelFlux" aria-pressed="false" aria-controls="modelLegend modelBadges">Fluxos de calor</button>
           <button type="button" id="modelRotate" aria-label="Rodar em 3D" title="Rodar em 3D"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 3 7M4 5v6h6"/></svg></button>
         </div>
       </div>
       <div class="model-notes">
-        <div class="model-compare" id="modelCompare" hidden>
-          <div class="model-compare-switch" role="group" aria-label="Isolamento na maquete">
-            <button type="button" data-envelope="reference" aria-pressed="false">
-              <span>Referência</span>
-              <span class="model-compare-price"><b id="modelReferenceCost"></b> €/mês</span>
-            </button>
-            <button type="button" data-envelope="chosen" aria-pressed="true">
-              <span>Actual</span>
-              <span class="model-compare-price"><b id="modelSelectedCost"></b> €/mês</span>
-            </button>
-          </div>
-          <div class="model-compare-foot">
-            <p>Mesma casa, mesmo aparelho.</p>
-            <button type="button" id="modelEditInsulation" aria-controls="pane-env">Ajustar isolamento</button>
-          </div>
-        </div>
-        <div id="modelLayers" class="model-layers" hidden>
-          <dl id="modelEnvelope" aria-label="Desempenho da envolvente"></dl>
-          <p><span class="model-insulation-swatch" aria-hidden="true"></span> Isolamento. U em W/(m²·K). Camadas sem escala.</p>
-        </div>
-        <div class="model-equipment" id="modelEquipment" hidden>
-          <strong id="modelDevice"></strong>
-          <div class="model-device-key" aria-label="Posição do aparelho" role="group">
-            <span><b class="model-pin" aria-hidden="true">A</b><span id="modelLocationA"></span></span>
-            <span id="modelLocationB" hidden><b class="model-pin" aria-hidden="true">B</b>Unidade exterior</span>
-          </div>
-          <span id="modelCycle"></span>
-          <button type="button" id="modelEdit" aria-controls="dock">Mudar aparelho</button>
-        </div>
         <ol id="modelLegend" class="model-legend" hidden aria-label="Potência dos fluxos"></ol>
       </div>
       <figcaption class="fallback-caption">
@@ -171,16 +142,20 @@
       </div>
       <div class="lab-intro">
         <h1 id="labTitle">Quanto custa ter conforto térmico?</h1>
-        <p class="scene-facts"><span><b id="sceneDwelling">Apartamento</b> · <span id="stageArea">80 m²</span></span><span><b id="sceneIn">20 °C</b> dentro</span><span><b id="sceneOut">12,3 °C</b> fora</span></p>
+        <p class="scene-facts"><span><b id="sceneDwelling">Apartamento T3</b> · <span id="stageArea">80 m²</span></span><span><b id="sceneIn">20 °C</b> dentro</span><span><b id="sceneOut">12,3 °C</b> fora</span></p>
+        <div class="stage-actions">
         <div class="season" role="group" aria-label="Estação do ano" id="seasonTop">
           <button type="button" data-season="heat" aria-pressed="true">Inverno</button>
           <button type="button" data-season="cool" aria-pressed="false">Verão</button>
+        </div>
+        <button type="button" id="browsePlans" aria-controls="pane-casa">Escolher planta</button>
         </div>
       </div>
     </header>
     <div class="scene-cost">
       <p id="monthlyLabel">Custo estimado de aquecimento</p>
       <div class="panel-price"><b id="eurMonth"></b> <span>€/mês</span></div>
+      <p id="sceneAppliance" class="scene-appliance"></p>
       <a id="jumpResults" href="#resultados">Ver consumo e défice <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></a>
     </div>
   </section>
@@ -201,14 +176,11 @@
     </div>
     <div class="dock-panes" id="dockPanes">
       <section class="dock-pane" id="pane-casa" role="tabpanel" aria-labelledby="tab-casa">
-        <div class="dwelling-control">
-          <label for="dwelling">Tipo de casa</label>
-          <select id="dwelling" aria-describedby="dwellingHint">
-            <option value="flat">Apartamento (piso intermédio)</option>
-            <option value="house">Moradia isolada</option>
-          </select>
-          <p id="dwellingHint">Duas fachadas exteriores e vizinhos em cima e em baixo.</p>
+        <div class="plan-heading">
+          <p id="plan-title">Plantas de exemplo</p>
+          <span id="dwellingHint"></span>
         </div>
+        <div id="planPicker" class="plan-picker" role="group" aria-labelledby="plan-title"></div>
         <div id="ctls-casa"></div>
         <details class="lab-detail"><summary>Ocupação e janelas</summary><div id="ctls-casa-extra"></div></details>
       </section>
@@ -218,7 +190,7 @@
           <button type="button" data-preset="meio">Telhado e vidros</button>
           <button type="button" data-preset="reab">Reabilitação</button>
         </div>
-        <p id="envBoundary" class="dock-note">No apartamento, contam as janelas e as paredes das duas fachadas.</p>
+        <p id="envBoundary" class="dock-note">No apartamento, contam os vãos e as paredes em contacto com a rua.</p>
         <div id="ctls-shade"></div>
         <details class="lab-detail"><summary>Valores de isolamento e ventilação</summary>
           <p class="dock-note" id="uNote"></p>
@@ -452,6 +424,6 @@
   </div>
 </main>
 <noscript><p class="noscript">Activa o JavaScript para configurar a casa e calcular os custos.</p></noscript>
-<script type="module" src="/calor/app.js?v=21bb07ae4e"></script>
+<script type="module" src="/calor/app.js?v=f1f842838b"></script>
 </body>
 </html>

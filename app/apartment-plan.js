@@ -1,39 +1,57 @@
-import { DEFAULTS, dwellingGeometry } from './model.js?v=21bb07ae4e';
+import raw from './plan-data.js?v=f1f842838b';
 
-const { w, d } = dwellingGeometry(DEFAULTS);
-export const PLAN = Object.freeze({ w, d, h: DEFAULTS.height, storey: 2.88, stair: 2.54 });
-export const X = w / 2, Z = d / 2;
-const left = -X + .15, right = X - .15, rear = -Z + .15, front = Z - .15;
-const corridor = [-.43, .85];
-const bath = [.10, 1.98, 2.73];
-const beds = [-1.39, 1.67];
-export const ENTRY = { z:.23, width:.90 };
+// Coordinates in plans.json are in metres, [x,z] from the back-left corner.
+// Exposed sides are exactly those with openings in this catalogue.
+const TYPES = { studio:'Sala e quarto', open:'Sala e cozinha', living:'Sala', kitchen:'Cozinha',
+  bath:'WC', bath2:'WC 2' };
+export const STOREY = 2.88;
+export const STAIR = 2.54;
+const windowArea = openings => Math.round(10 * Object.values(openings).flat()
+  .reduce((a,[,width,low,high]) => a+width*(high-low),0)) / 10;
+export const APARTMENT_PLANS = raw.plans.map(plan => Object.freeze({
+  ...plan, winM2:windowArea(plan.windows), faces:Object.keys(plan.windows),
+}));
+const lookup = new Map(APARTMENT_PLANS.map(plan => [plan.id,plan]));
+export const REFERENCE_PLAN = lookup.get(raw.default);
+export const planFor = id => lookup.get(id) ?? REFERENCE_PLAN;
+export const planName = plan => `${plan.type} · ${plan.name}`;
+export const planDefaults = ({id,area,winM2,occupants}) => ({plan:id,area,winM2,occupants});
+export const faceLength = (side,w,d) => side==='front' || side==='back' ? w : d;
 
-// Plan coordinates in metres. Each bedroom and the kitchen have their own window;
-// the living room opens onto the balcony. Doors lead into the same hall.
-export const ROOMS = [
-  { key:'bed1', name:'Quarto 1', rect:[left, beds[0], rear, corridor[0]], door:-2.10, label:[-3.0,-1.07] },
-  { key:'bed2', name:'Quarto 2', rect:[...beds, rear, corridor[0]], door:.14, label:[.27,-1.09] },
-  { key:'bed3', name:'Quarto 3', rect:[beds[1], right, rear, corridor[0]], door:2.43, label:[3.86,-1.18] },
-  { key:'living', name:'Sala', rect:[left, bath[0], corridor[1], front], door:-1.20, label:[-3.15,2.45] },
-  { key:'bath', name:'WC', rect:[bath[0], bath[1], corridor[1], bath[2]], door:1.04, label:[1.14,1.47], tile:true },
-  { key:'kitchen', name:'Cozinha', rect:[bath[1], right, corridor[1], front], door:2.73, label:[3.43,2.45], tile:true },
-  { key:'utility', rect:[bath[0], bath[1], bath[2], front], tile:true },
-  { key:'hall', rect:[left, right, ...corridor] },
-];
+export function roomName(key) {
+  return key.startsWith('bed') ? `Quarto ${key.slice(3)}` : TYPES[key];
+}
 
-const horizontal = (z, a, b, doors = []) => ({ x:0, z, yaw:0, a, b, doors });
-const vertical = (x, a, b, doors = []) => ({ x, z:0, yaw:-Math.PI/2, a, b, doors });
-export const PARTITIONS = [
-  horizontal(corridor[0],left,right,ROOMS.slice(0,3).map(({door}) => [door,.79,-1])),
-  horizontal(corridor[1],left,right,ROOMS.slice(3,6).map(({door}) => [door,.79,1])),
-  ...beds.map(x => vertical(x,rear,corridor[0])),
-  vertical(bath[0],corridor[1],front),
-  vertical(bath[1],corridor[1],bath[2]),
-  horizontal(bath[2],bath[0],bath[1]),
-];
+// Only shared edges between different rooms get partitions. Repeated hall
+// rectangles make a continuous L-shaped hall without a seam.
+export function planPartitions(plan) {
+  const { rooms,doors } = plan;
+  return rooms.flatMap(([key,l,r,b,f],i) => rooms.slice(i+1).flatMap(([other,ll,rr,bb,ff]) => {
+    if (key === other) return [];
+    const alongX = f===bb || ff===b;
+    const alongZ = r===ll || rr===l;
+    const candidates = [];
+    if (alongX) candidates.push(['z',f===bb ? f : b,Math.max(l,ll),Math.min(r,rr)]);
+    if (alongZ) candidates.push(['x',r===ll ? r : l,Math.max(b,bb),Math.min(f,ff)]);
+    return candidates.filter(([, ,a,b]) => b-a > .001).map(([axis,at,a,b]) => ({axis,at,a,b,
+      doors:doors.filter(([on,coord,u,width]) => on===axis && coord===at && u-width/2>=a && u+width/2<=b)
+        .map(([, ,u,width,side]) => [u,width,side]).sort(([a],[b]) => a-b),
+    }));
+  }));
+}
 
-// [position along facade, clear width, sill height, lintel height].
-export const FRONT = [[-2.65,2.05,.026,2.16], [3.16,1.35,1,2.22]];
-export const REAR = [[-3.25,1.66,.96,2.18], [.12,1.62,.96,2.18], [3.37,1.62,.96,2.18]];
-export const BALCONY = { x:-2.41, width:4.80, depth:1.16 };
+// Local facade axes match a Three group with its +z side facing outdoors.
+export function sideFrame(side,w,d) {
+  switch(side) {
+    case 'front': return {x:0,z:d/2,yaw:0,sign:1};
+    case 'back': return {x:0,z:-d/2,yaw:Math.PI,sign:-1};
+    case 'right': return {x:w/2,z:0,yaw:Math.PI/2,sign:-1};
+    case 'left': return {x:-w/2,z:0,yaw:-Math.PI/2,sign:1};
+  }
+}
+
+export function facadePoint(side,w,d,at,y,offset=0) {
+  const f=sideFrame(side,w,d), run=(at-faceLength(side,w,d)/2)*f.sign;
+  return [f.x+Math.cos(f.yaw)*run+Math.sin(f.yaw)*offset,y,
+    f.z-Math.sin(f.yaw)*run+Math.cos(f.yaw)*offset];
+}

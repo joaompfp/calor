@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/calor/vendor/katex/katex.min.css?v=21bb07ae4e">
-<link rel="stylesheet" href="/calor/style.css?v=21bb07ae4e">
+<link rel="stylesheet" href="/calor/vendor/katex/katex.min.css?v=f1f842838b">
+<link rel="stylesheet" href="/calor/style.css?v=f1f842838b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -55,8 +55,8 @@
         <table class="tbl">
           <tr><th>Parâmetro</th><th class="r">Valor</th><th>Porquê e fonte</th></tr>
           <tr><td>Área útil</td><td class="r val" data-label="Valor"><span data-v="area"></span> m²</td><td class="why" data-label="Porquê e fonte">Os Censos colocam 51,9% dos alojamentos familiares clássicos entre 60 e 119 m². Os 80 m² são a área útil escolhida para o apartamento de partida. <span class="src">INE, Censos&nbsp;2021</span></td></tr>
-<tr><td>Tipologia</td><td class="r val" data-label="Valor">T3</td><td class="why" data-label="Porquê e fonte">A planta de referência é de um T3: três quartos, sala, cozinha separada, casa de banho e corredor. Nos Censos predominam alojamentos de quatro ou cinco divisões. <span class="src">INE, Censos&nbsp;2021</span></td></tr>
-<tr><td>Tipo de casa</td><td class="r val" data-label="Valor"><span data-v="dwelling">Apartamento (piso intermédio)</span></td><td class="why" data-label="Porquê e fonte">Em 2024, 49% das pessoas em Portugal viviam em apartamentos e 51% em moradias. O piso intermédio e as duas fachadas são hipóteses do cenário. <span class="src">Eurostat, EU-SILC&nbsp;2024</span></td></tr>
+<tr><td>Planta</td><td class="r val" data-label="Valor"><span data-v="typology"></span></td><td class="why" data-label="Porquê e fonte">As plantas de T0 a T5 são exemplos. Ao escolher uma planta, mudam as dimensões e as fachadas exteriores. A área útil, os vãos e a ocupação podem ser ajustados. <span class="src">INE, Censos&nbsp;2021</span></td></tr>
+<tr><td>Tipo de casa</td><td class="r val" data-label="Valor"><span data-v="dwelling">Apartamento (piso intermédio)</span></td><td class="why" data-label="Porquê e fonte">Em 2024, 49% das pessoas em Portugal viviam em apartamentos e 51% em moradias. Todos os apartamentos estão num piso intermédio. Nos cálculos do Verão, aplica-se a mesma radiação média aos vãos de todas as orientações. <span class="src">Eurostat, EU-SILC&nbsp;2024</span></td></tr>
 <tr><td>Ocupantes</td><td class="r val" data-label="Valor"><span data-v="occ"></span></td><td class="why" data-label="Porquê e fonte">10,34 milhões de pessoas em 4,14 milhões de alojamentos ocupados. <span class="src">INE, Censos&nbsp;2021</span></td></tr>
 <tr><td>Época construtiva</td><td class="r val" data-label="Valor">antes de 1990</td><td class="why" data-label="Porquê e fonte">As exigências de isolamento só chegaram em 1990, com o RCCTE. Metade do parque é anterior a 1980 (50,2%) e a construção dos anos 80 também é anterior à regra. <span class="src">INE, Censos&nbsp;2021</span></td></tr>
 <tr><td>Paredes</td><td class="r val" data-label="Valor">U <span data-v="uWall"></span> W/m²K</td><td class="why" data-label="Porquê e fonte">Tijolo duplo com caixa de ar e reboco, sem isolamento. <span class="src">valor típico, EN ISO&nbsp;6946</span></td></tr>
@@ -298,6 +298,6 @@
 </main>
 
 <noscript><p class="noscript">Esta página calcula no browser. Precisa de JavaScript.</p></noscript>
-<script type="module" src="/calor/metodo.js?v=21bb07ae4e"></script>
+<script type="module" src="/calor/metodo.js?v=f1f842838b"></script>
 </body>
 </html>

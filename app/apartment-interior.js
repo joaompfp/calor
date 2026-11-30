@@ -1,7 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=21bb07ae4e';
-import { media } from './house-materials.js?v=21bb07ae4e';
-import { ENTRY, PARTITIONS, ROOMS, X, Z } from './apartment-plan.js?v=21bb07ae4e';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=f1f842838b';
+import { media } from './house-materials.js?v=f1f842838b';
+import { planPartitions, roomName } from './apartment-plan.js?v=f1f842838b';
 import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
 
 const soft = (to,m,x,y,z,w,h,d) => mesh(to,new RoundedBoxGeometry(w,h,d,2,.05),m,x,y,z);
@@ -59,8 +59,8 @@ function cupboard(to,m,x,z,w,d,h,yaw=0) {
   }
 }
 
-function dining(to,m) {
-  const set=group(to,-.93,0,2.52);
+function dining(to,m,x,z) {
+  const set=group(to,x,0,z);
   const tabletop = (host,x,y,z,w,h,d) => soft(host,m.wood,x,y,z,w,h,d);
   tabletop(set,0,.74,0,1.06,.066,.73);
   for (const x of [-.45,.45]) for (const z of [-.29,.29]) box(set,m.wood,x,.35,z,.062,.72,.062);
@@ -78,9 +78,14 @@ function dining(to,m) {
   for (const [x,z] of [[.193,.052],[.312,.112],[.270,-.022]]) round(set,m.fruit,x,.853,z,.050,.073);
 }
 
-function living(to,m,models) {
-  surface(to,m.rug,-3.28,.018,2.29,2.92,1.55,1.35);
-  const couch = group(to,-3.32,0,1.39);
+const extent = ([,l,r,b,f],w,d) => [l-w/2,r-w/2,b-d/2,f-d/2];
+
+function living(to,m,models,[l,r,b,f],kind) {
+  const width=r-l, depth=f-b, studio=kind==='studio', open=kind==='open';
+  const x=l+width*(studio?.34:.46), z=b+(open?1.25:.71);
+  surface(to,m.rug,x,.018,z+1.07,Math.min(width*.76,2.68),1.42,1.35);
+  const couch=group(to,x,0,z);
+  couch.scale.x=Math.min(1,width*(studio?.45:.64)/2.33);
   const substitute=group(couch);
   soft(substitute,m.cloth,0,.26,0,2.28,.40,.78);
   soft(substitute,m.cloth,0,.56,-.28,2.31,.52,.22);
@@ -95,75 +100,112 @@ function living(to,m,models) {
     couch.add(scene);
     substitute.visible=false;
   },undefined,() => {});
-  round(to,m.wood,-3.55,.322,2.48,.39,.059);
-  round(to,m.black,-3.55,.156,2.48,.12,.31);
-  box(to,m.book,-3.47,.368,2.56,.28,.035,.17).rotation.y=.23;
-  const tv=group(to,-4.62,0,2.92);
-  tv.rotation.y=Math.PI/2;
-  cupboard(tv,m,0,0,1.04,.30,.41);
-  box(tv,m.black,0,.66,0,.88,.48,.042);
-  box(tv,m.metal,0,.443,.04,.31,.052,.20);
-  dining(to,m);
-}
-
-function kitchen(to,m) {
-  const counter = group(to,4.54,0,2.28);
-  counter.rotation.y = -Math.PI/2;
-  cupboard(counter,m,0,0,2.72,.59,.87);
-  skin(counter,m.paving,0,.901,0,2.79,.067,.64,.63);
-  box(counter,m.black,-.83,.941,0,.56,.019,.433);
-  for (const [x,z] of [[-.98,-.113],[-.69,.106],[-.98,.09],[-.685,-.111]]) round(counter,m.metal,x,.951,z,.080,.009);
-  cupboard(to,m,3.16,3.49,1.59,.60,.87,Math.PI);
-  skin(to,m.paving,3.16,.901,3.49,1.61,.064,.64,.65);
-  box(to,m.metal,3.07,.939,3.50,.52,.023,.37);
-  box(to,m.black,3.07,.953,3.49,.428,.009,.266);
-  round(to,m.metal,3.25,1.032,3.70,.029,.21);
-  round(to,m.metal,3.25,1.142,3.62,.022,.18).rotation.x=Math.PI/2;
-  const laundry=group(to,1.09,0,3.49);
-  box(laundry,m.linen,0,.424,0,.60,.842,.591);
-  round(laundry,m.metal,0,.413,-.311,.218,.045).rotation.x=Math.PI/2;
-  round(laundry,m.black,0,.413,-.338,.178,.015).rotation.x=Math.PI/2;
-  box(laundry,m.metal,.101,.762,-.303,.28,.076,.03);
-  box(to,m.linen,3.65,.862,1.153,.60,1.72,.60);
-  box(to,m.metal,3.41,1.28,1.465,.019,.30,.031);
-  box(to,m.metal,3.65,.68,1.456,.55,.017,.025);
-}
-
-function bathroom(to,m) {
-  const shower=group(to,.55,0,2.30);
-  soft(shower,m.linen,0,.064,0,.80,.122,.80);
-  box(shower,m.ceramic,0,.12,0,.69,.015,.68);
-  box(shower,m.metal,0,.17,.39,.82,.026,.030);
-  const toilet=group(to,1.53,0,2.17);
-  soft(toilet,m.linen,0,.206,.15,.29,.399,.39);
-  soft(toilet,m.linen,0,.442,.435,.365,.56,.20);
-  const bowl=round(toilet,m.linen,0,.399,.097,.213,.126,.238);
-  bowl.scale.z=1.31;
-  round(toilet,m.ceramic,0,.465,.083,.145,.011).scale.z=1.37;
-  cupboard(to,m,1.51,1.19,.48,.36,.72);
-  soft(to,m.linen,1.51,.766,1.19,.46,.13,.36);
-  round(to,m.metal,1.49,.856,1.06,.016,.10);
-}
-
-export function furnishApartment(to, m, models) {
-  const fitting={...m, paint:mat(0xd5cec0), cut:mat(0xe2cbb0), door:mat(0xaf8466,{map:m.floor.map,roughness:.62}), board:mat(0xafa899),
-    linen:mat(0xe7dfd2), cloth:mat(0x746856), ceramic:mat(0xb4baa9), metal:mat(0xada395,{metalness:.70,roughness:.36}),
-    rug:mat(0x9d7b6a,{roughness:.97}), black:mat(0x252927), pottery:mat(0x848e72), fruit:mat(0xb1733d), book:mat(0x647c79)};
-  for (const {rect:[a,b,c,d],tile} of ROOMS) {
-    surface(to,tile?m.paving:m.floor,(a+b)/2,.009,(c+d)/2,b-a,d-c,tile?.81:1.75);
+  round(to,m.wood,x,.322,z+1.08,.34,.059);
+  round(to,m.black,x,.156,z+1.08,.11,.31);
+  box(to,m.book,x+.04,.368,z+1.12,.24,.033,.13).rotation.y=.23;
+  if (studio) {
+    bed(to,m,r-.91,f-1.33,1.32,1.95,0xb58b74);
+    kitchen(to,m,[r-2.26,r,b,b+2.65],true);
+  } else if (open) {
+    kitchen(to,m,[l,r,b,b+1.02],true);
+  } else if (width>3.5 && depth>2.8) {
+    dining(to,m,r-.77,f-1.1);
   }
-  for (const run of PARTITIONS) partition(to,run,fitting);
-  partition(to,{x:X,z:0,yaw:-Math.PI/2,a:-Z+.15,b:Z-.15,doors:[[ENTRY.z,ENTRY.width,1]],entry:true},fitting);
-  bed(to,fitting,-3.18,-2.66,1.53,1.97,0xb58b74);
-  bed(to,fitting,-.63,-2.63,.97,1.89,0x7e9186);
-  bed(to,fitting,4.12,-2.62,.96,1.90,0xabb199);
-  cupboard(to,fitting,-4.57,-1.31,1.04,.51,1.98,Math.PI/2);
-  cupboard(to,fitting,1.37,-2.18,1.22,.49,1.90,-Math.PI/2);
-  cupboard(to,fitting,1.98,-2.45,1.23,.46,1.90,Math.PI/2);
-  cupboard(to,fitting,-4.52,-.04,.68,.41,1.12,Math.PI/2);
-  surface(to,fitting.rug,3.68,.018,.18,1.55,.57,1.4);
-  living(to,fitting,models);
-  kitchen(to,fitting);
-  bathroom(to,fitting);
-  return Object.fromEntries(ROOMS.filter(room => room.label).map(({key,label:[x,z]}) => [key,group(to,x,1.0,z)]));
+}
+
+function kitchen(to,m,[l,r,b,f],linear=false) {
+  const x=(l+r)/2, z=(b+f)/2;
+  const counter=linear ? group(to,x,0,b+.39) : group(to,r-.40,0,z+.18);
+  counter.rotation.y=linear ? 0 : -Math.PI/2;
+  const length=Math.min(linear?r-l-.18:f-b-.62,2.9);
+  cupboard(counter,m,0,0,length,.60,.88);
+  skin(counter,m.paving,0,.912,0,length+.03,.064,.64,.64);
+  const hob=length*.28;
+  box(counter,m.black,-hob,.951,0,.48,.019,.43);
+  for (const x of [-hob-.12,-hob+.12]) for (const z of [-.105,.105]) round(counter,m.metal,x,.965,z,.067,.009);
+  box(counter,m.metal,hob,.95,0,.47,.028,.34);
+  box(counter,m.black,hob,.967,0,.33,.011,.22);
+  round(counter,m.metal,hob+.17,1.047,-.19,.027,.17);
+  if (!linear) {
+    const fridge=group(to,l+.34,0,f-.36);
+    soft(fridge,m.linen,0,.87,0,.58,1.74,.59);
+    box(fridge,m.metal,.14,1.11,-.302,.022,.29,.028);
+  }
+}
+
+function bathroom(to,m,[l,r,b,f]) {
+  const z=b+.45, x=l+.43;
+  const shower=group(to,x,0,z);
+  soft(shower,m.linen,0,.064,0,.72,.12,.74);
+  box(shower,m.ceramic,0,.12,0,.62,.015,.64);
+  box(shower,m.metal,0,.16,.36,.74,.025,.027);
+  const toilet=group(to,r-.34,0,b+.30);
+  soft(toilet,m.linen,0,.206,.15,.28,.39,.39);
+  soft(toilet,m.linen,0,.442,0,.34,.56,.20);
+  round(toilet,m.linen,0,.399,.204,.181,.126,.238).scale.z=1.35;
+  round(toilet,m.ceramic,0,.465,.207,.127,.012).scale.z=1.4;
+  const basin=group(to,r-.32,0,f-.27);
+  cupboard(basin,m,0,0,.46,.35,.72);
+  soft(basin,m.linen,0,.766,0,.44,.13,.35);
+  round(basin,m.metal,0,.856,.109,.016,.10);
+}
+
+// Wall units need a full-height surface in the cut. Choose the exposed side
+// that the cut keeps standing: back, then right, else the shared wall,
+// which gets a pilaster drawn behind the unit.
+export function appliancePositions(plan,h) {
+  const [w,d]=plan.size, X=w/2, Z=d/2, front=d;
+  const living=plan.rooms.find(([key])=>['studio','open','living'].includes(key));
+  const [l,r,b,f]=extent(living,w,d);
+  const kitchen=plan.rooms.find(([key])=>key==='kitchen');
+  const [kl,kr,kb,kf]=kitchen ? extent(kitchen,w,d) : [l,r,b,f];
+  const window=plan.windows.front.find(([u])=>u>=l+w/2 && u<=r+w/2) ?? plan.windows.front[0];
+  const [centre,width,sill]=window;
+  const balcony=plan.balcony;
+  const mount=plan.windows.back ? 'back' : plan.faces.includes('right') ? 'right' : 'left';
+  const zx=(l+r)/2-w/2, zz=(b+f)/2-d/2;
+  const splitAt={back:[zx,h-.54,-Z+.30,0],right:[w/2-.30,h-.54,zz,-Math.PI/2],
+    left:[-w/2+.30,h-.54,zz,Math.PI/2]}[mount];
+  const boilerAt={back:[(kl+kr)/2-w/2,1.25,-Z+.30,0],right:[w/2-.30,1.25,(kb+kf)/2-d/2,-Math.PI/2],
+    left:[-w/2+.30,1.25,(kb+kf)/2-d/2,Math.PI/2]}[mount];
+  return {
+    freestanding:[l+.82-w/2,0,f-.91-d/2],
+    hearth:[l+.42-w/2,0,f-1.53-d/2], hearthYaw:Math.PI/2,
+    boiler:boilerAt.slice(0,3), boilerYaw:boilerAt[3],
+    split:splitAt.slice(0,3), splitYaw:splitAt[3],
+    outdoor:[balcony ? balcony[0]-w/2-balcony[1]/2+.67 : l+.62,balcony ? .009 : 1.02,d/2+(balcony ? balcony[2]*.68 : .43)],
+    outdoorYaw:0, bracket:!balcony,
+    mount:{side:mount,at:mount==='back' ? zx : zz,exposed:mount!=='left'},
+    window:[centre-w/2+Math.max(0,width/2-.55),Math.max(sill+.32,.77),d/2-.13],windowYaw:0,
+  };
+}
+
+export function furnishApartment(to,m,models,plan) {
+  const [w,d]=plan.size;
+  const fitting={...m,paint:mat(0xd5cec0),cut:mat(0xe2cbb0),door:mat(0xaf8466,{map:m.floor.map,roughness:.62}),board:mat(0xafa899),
+    linen:mat(0xe7dfd2),cloth:mat(0x746856),ceramic:mat(0xb4baa9),metal:mat(0xada395,{metalness:.70,roughness:.36}),
+    rug:mat(0x9d7b6a,{roughness:.97}),black:mat(0x252927),pottery:mat(0x848e72),fruit:mat(0xb1733d),book:mat(0x647c79)};
+  const labels=[];
+  for (const room of plan.rooms) {
+    const [key]=room, rect=extent(room,w,d), [l,r,b,f]=rect;
+    const x=(l+r)/2, z=(b+f)/2, tile=['bath','bath2','kitchen','utility'].includes(key);
+    surface(to,tile?m.paving:m.floor,x,.009,z,r-l,f-b,tile?.81:1.75);
+    if (key.startsWith('bed')) {
+      const first=key==='bed1', colour=first?0xb58b74:key==='bed2'?0x7e9186:0xabb199;
+      bed(to,fitting,l+(r-l)*.40,b+1.13,first?1.46:.94,first?1.98:1.90,colour);
+      cupboard(to,fitting,r-.31,b+(f-b)*.34,Math.min(1.22,(f-b)*.55),.49,1.75,-Math.PI/2);
+    } else if (key==='bath' || key==='bath2') bathroom(to,fitting,rect);
+    else if (key==='kitchen') kitchen(to,fitting,rect);
+    else if (['studio','open','living'].includes(key)) living(to,fitting,models,rect,key);
+    const name=roomName(key);
+    if (name) labels.push({label:name,anchor:group(to,x,.50,z+.23)});
+  }
+  for (const run of planPartitions(plan)) {
+    const horizontal=run.axis==='z', advance=horizontal?w/2:d/2;
+    partition(to,{x:horizontal?0:run.at-w/2,z:horizontal?run.at-d/2:0,yaw:horizontal?0:-Math.PI/2,
+      a:run.a-advance,b:run.b-advance,doors:run.doors.map(([u,width,side])=>[u-advance,width,horizontal?side:-side])},fitting);
+  }
+  const [entry,width]=plan.entry;
+  partition(to,{x:-w/2,z:0,yaw:-Math.PI/2,a:-d/2,b:d/2,doors:[[entry-d/2,width,-1]],entry:true},fitting);
+  return labels;
 }

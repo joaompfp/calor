@@ -1,11 +1,9 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=21bb07ae4e';
-import { BRICK, OCHRE, media } from './house-materials.js?v=21bb07ae4e';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=f1f842838b';
+import { BRICK, OCHRE, media } from './house-materials.js?v=f1f842838b';
 
 export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
 const { w, d, h, rise } = HOUSE;
-const ROOF_SLICE = { x: -3.62, width: 3.38 };
-const LAYER_RISE = 1.18, LAYER_GAP = .69;
 // Façades and opening details use the same local axes (z faces outdoors).
 function facade(to, m, x, z, yaw, length, openings) {
   const wall = group(to, x, 0, z);
@@ -173,8 +171,6 @@ export function buildHouse(scene, m, models) {
     ...facade(whole,m,0,d/2,0,w,[[-2.81,1.92,.85,2.03],[.02,1.05,0,2.16],[2.86,1.53,.91,2.04]]),
   ];
   gable(rear,m,-w/2); gable(whole,m,w/2);
-  const roofSample = group(cut);
-  roof(roofSample,m,ROOF_SLICE.x,ROOF_SLICE.width);
   roof(whole,m,0,w+.67,true);
   for (const x of [-w/2+.20,w/2-.20]) {
     for (const sign of [-1,1]) {
@@ -184,13 +180,6 @@ export function buildHouse(scene, m, models) {
   }
   const front = cutEdge(cut,m,0,d/2,0,w+.32);
   const side = cutEdge(cut,m,w/2,0,Math.PI/2,d-.34);
-  const wallSample = group(side.edge,1.45,.42,0);
-  box(wallSample,m.wallCore,0,.34,.01,1.48,.68,.34);
-  box(wallSample,m.plaster,0,.33,-.17,1.48,.66,.045);
-  const wallLining = box(wallSample,m.insulation,0,.34,.277,1.48,.68,.148);
-  const ceiling = group(cut,ROOF_SLICE.x+.39,h+.22,.21);
-  box(ceiling,m.insulation,0,.07,0,ROOF_SLICE.width+.17,.236,d-.06);
-  box(ceiling,m.slab,0,-.094,0,ROOF_SLICE.width+.23,.086,d+.01);
   skin(plot,m.floor,0,-.068,0,w+.05,.136,d+.05,1.70);
   const base = group(plot);
   const coreY = -.456, coreHeight = .197, insulationHeight = .109;
@@ -200,31 +189,13 @@ export function buildHouse(scene, m, models) {
   box(base,m.section,0,-.607,0,w+.43,.12,d+.43);
   furnish(cut,m,models);
 
-  const layerAnchors = {
-    roof: group(roofSample,ROOF_SLICE.x,h+rise+.30,0),
-    walls: group(wallSample,0,.41,.37),
-    floor: group(base,.35,-.41,d/2+.35),
-    win: group(rear,3.26,1.35,-d/2+.18),
-  };
-
-  let layers, roofUpgrade;
   function setView(view) {
-    layers = view === 'layers';
-    cut.visible = view !== 'whole';
+    cut.visible = view === 'cut';
     whole.visible = !cut.visible;
-    roofSample.visible = layers;
-    roofSample.position.y = LAYER_RISE;
-    front.edge.position.z = d/2 + (layers ? LAYER_GAP : 0);
-    side.edge.position.x = w/2 + (layers ? LAYER_GAP : 0);
-    base.position.y = layers ? -.52 : 0;
-    wallSample.visible = layers;
-    ceiling.visible = layers && roofUpgrade;
   }
   function update({ roof, walls, floor, win, shade }) {
     const colour = (state, baseColour) => state === 'lower' ? OCHRE : state === 'higher' ? BRICK : baseColour;
-    roofUpgrade = roof === 'lower';
-    ceiling.visible = layers && roofUpgrade;
-    front.lining.visible = side.lining.visible = wallLining.visible = walls === 'lower';
+    front.lining.visible = side.lining.visible = walls === 'lower';
     m.roof.color.setHex(colour(roof,0x996854));
     m.wallCore.color.setHex(walls === 'higher' ? BRICK : 0xb48268);
     floorInsulation.visible = floor === 'lower';
@@ -240,17 +211,16 @@ export function buildHouse(scene, m, models) {
       blind.scale.y = (height+.11)*(1-shade);
     }
   }
-  return { plot, layerAnchors, setView, update };
+  return { plot, setView, update };
 }
 
 export function flowAnchor(key, view) {
-  const layers = view === 'layers';
   return {
-    roof: [view === 'whole' ? -w*.16 : ROOF_SLICE.x, view === 'cut' ? h : h+rise+(layers ? LAYER_RISE : 0),0],
-    walls: [w/2+(layers ? LAYER_GAP : 0),view === 'whole' ? 1.1 : .34, -d*.22],
+    roof: [-w*.16, view === 'cut' ? h : h+rise,0],
+    walls: [w/2,view === 'whole' ? 1.1 : .34, -d*.22],
     win: [3.2,1.42,view === 'whole' ? d/2 : -d/2],
-    floor: [1.37,layers ? -.72 : -.31,d/2],
-    air: [-.39,view === 'whole' ? 1.03 : .58,d/2+(layers ? LAYER_GAP : 0)],
+    floor: [1.37,-.31,d/2],
+    air: [-.39,view === 'whole' ? 1.03 : .58,d/2],
     tb: [-w/2,.075,d/2],
   }[key];
 }

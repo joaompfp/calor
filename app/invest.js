@@ -1,8 +1,9 @@
 // Pagina de investimento. Todos os numeros saem de model.js e do estado
 // que vem da calculadora pela query string.
 
-import { compute } from './model.js?v=21bb07ae4e';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=21bb07ae4e';
+import { compute } from './model.js?v=f1f842838b';
+import { planFor } from './apartment-plan.js?v=f1f842838b';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=f1f842838b';
 
 const { state, sys } = parseState();
 
@@ -17,7 +18,8 @@ const area = state.area;
 const { roofArea, winArea } = base.geom;
 const withRoof = roofArea > 0;
 const wallA = base.geom.wallArea;
-const windows = Math.max(2, Math.round(winArea / 1.35));
+const plan = withRoof ? null : planFor(state.plan);
+const windows = plan ? Object.values(plan.windows).flat().length : Math.max(2,Math.round(winArea/1.35));
 const eBase = base.eSeason;
 
 const eur = (v) => `${fmt(Math.round(v), 0)} €`;
@@ -95,7 +97,9 @@ const tTxt = fmt(state.tIn, autoDec(state.tIn));
 $('#invH1').textContent = cool
   ? `Quanto custa melhorar a casa para ter ${tTxt} °C no Verão`
   : `Quanto custa melhorar a casa para ter ${tTxt} °C no Inverno`;
-const boundary = withRoof ? 'Moradia com cobertura exposta.' : 'Apartamento de piso intermédio.';
+const boundary = plan
+  ? `Apartamento ${plan.type} de ${fmt(area)} m², piso intermédio.`
+  : `Moradia de ${fmt(area)} m², com cobertura exposta.`;
 if (!cool) $('#invDeck').textContent = `${boundary} A ${tTxt} °C, o custo estimado por Inverno é de ${eur(eBase * P_EL)} com radiadores. Com as obras e bomba de calor, fica em ${eur((eAll / COP) * P_EL)}.`;
 
 drawConfig($('#cfg'), state, sys);

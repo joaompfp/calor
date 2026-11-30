@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { HDRLoader } from './vendor/three-0.183.2/HDRLoader.js';
-import { media } from './house-materials.js?v=21bb07ae4e';
+import { media } from './house-materials.js?v=f1f842838b';
 
 export function placeMarker(marker, point, camera, width, height) {
   const p = point.project(camera);
@@ -8,21 +8,28 @@ export function placeMarker(marker, point, camera, width, height) {
   marker.style.top = `${(1 - p.y) * height / 2}px`;
 }
 
-export function makeMarkers(layer, labels, className = 'model-pin') {
-  const markers = Object.entries(labels).map(([key,label]) => {
-    const element = document.createElement('span');
-    element.className = className;
-    element.textContent = label;
-    layer.append(element);
-    return { key, element };
-  });
-  const point = new T.Vector3();
-  return (anchors, camera, width, height) => {
-    for (const { key, element } of markers) {
-      const anchor = anchors[key];
-      element.hidden = !anchor;
-      if (anchor) placeMarker(element,anchor.getWorldPosition(point),camera,width,height);
+export function makeMarkers(layer,className) {
+  const elements=[], point=new T.Vector3();
+  return (items,camera,width,height,occupied=[]) => {
+    const used=[...occupied];
+    for (let i=0;i<Math.max(items.length,elements.length);i++) {
+      if (!elements[i]) {
+        const element=document.createElement('span');
+        element.className=className;
+        layer.append(element);
+        elements.push(element);
+      }
+      const element=elements[i], item=items[i];
+      element.hidden=!item;
+      if (!item) continue;
+      element.textContent=item.label;
+      placeMarker(element,item.anchor.getWorldPosition(point),camera,width,height);
+      const r=element.getBoundingClientRect();
+      const overlap=used.some(p=>r.right+2>p.left && p.right+2>r.left && r.bottom+2>p.top && p.bottom+2>r.top);
+      element.hidden=overlap;
+      if (!overlap) used.push(r);
     }
+    return used;
   };
 }
 
@@ -78,30 +85,18 @@ export function makeStage(canvas, manager) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  const scene = new T.Scene(), inspection = new T.Scene();
+  const scene = new T.Scene();
   scene.background = new T.Color(0xb3bfc3);
   scene.fog = new T.Fog(0xb5beb4,34,136);
-  inspection.background = new T.Color(0xd6d3cb);
-  inspection.fog = new T.FogExp2(0xd6d3cb,.086);
-  const ground = new T.Mesh(new T.PlaneGeometry(72,72),new T.MeshStandardMaterial({color:0xc7c5bb,roughness:.91}));
-  ground.rotation.x = -Math.PI/2;
-  ground.position.y = -.037;
-  ground.receiveShadow = true;
-  inspection.add(ground);
   const { ambient, sun } = lights(scene,[-7,11,9],2.55,17,1536);
-  lights(inspection,[-3,6,5],2.65,3.7,1024);
-  const rim = new T.DirectionalLight(0xe0efff,.55);
-  rim.position.set(2,2,-4);
-  inspection.add(rim);
   new HDRLoader(manager).load(media('paisagem.hdr'), (sky) => {
     sky.mapping = T.EquirectangularReflectionMapping;
-    scene.background = scene.environment = inspection.environment = sky;
+    scene.background = scene.environment = sky;
     scene.backgroundRotation.y = scene.environmentRotation.y = .64;
     scene.environmentIntensity = .49;
-    inspection.environmentIntensity = .63;
   }, undefined, () => {});
   const camera = new T.PerspectiveCamera(37,1,.035,730);
-  let renderW = 0, renderH = 0, studioBefore, needsShadow = true;
+  let renderW = 0, renderH = 0, needsShadow = true;
   function size(w,h) {
     if (w === renderW && h === renderH) return;
     // Keep the full-viewport canvas within a fixed pixel budget on high-DPI screens.
@@ -118,15 +113,13 @@ export function makeStage(canvas, manager) {
     scene.backgroundIntensity = summer ? 1 : .92;
     needsShadow = true;
   }
-  function draw(root,{ w,h,azimuth,tilt,rect,studio,points }) {
-    camera.fov = studio ? 31 : 37;
+  function draw(root,{ w,h,azimuth,tilt,rect,points }) {
     frame(camera,root,w,h,azimuth,tilt,rect,points);
     size(w,h);
-    renderer.shadowMap.needsUpdate = needsShadow || studio !== studioBefore;
-    renderer.render(studio ? inspection : scene,camera);
+    renderer.shadowMap.needsUpdate = needsShadow;
+    renderer.render(scene,camera);
     needsShadow = false;
-    studioBefore = studio;
     return camera;
   }
-  return { scene, inspection, lighting, draw, invalidate() { needsShadow = true; } };
+  return { scene, lighting, draw, invalidate() { needsShadow = true; } };
 }

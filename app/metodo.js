@@ -1,8 +1,9 @@
 // Pagina de metodo. A estrutura e a prosa fixa estao no HTML; os numeros
 // sao escritos aqui a partir do modelo e do estado da calculadora.
 
-import { compute, COOL, DEFAULTS, DWELLINGS } from './model.js?v=21bb07ae4e';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=21bb07ae4e';
+import { compute, COOL, DEFAULTS, DWELLINGS } from './model.js?v=f1f842838b';
+import { planFor, planName } from './apartment-plan.js?v=f1f842838b';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=f1f842838b';
 
 const { state, sys } = parseState();
 const r = compute(state);
@@ -45,6 +46,7 @@ const values = {
   occ: fmt(state.occupants, autoDec(state.occupants)),
   uWall: d2(state.uWall),
   dwelling: DWELLINGS[state.dwelling],
+  typology: flat ? planName(planFor(state.plan)) : 'Moradia isolada',
   uRoof: flat ? 'Laje partilhada' : `U ${d2(state.uRoof)} W/m²K`,
   uFloor: flat ? 'Laje partilhada' : `U ${d2(state.uFloor)} W/m²K`,
   winTxt: `${fmt(g.winArea, 1)} m² (${fmt(winPct, 0)}% da área), U ${d2(state.uWin)}`,
@@ -62,7 +64,7 @@ document.querySelectorAll('[data-v]').forEach((el) => {
 // ---------- 01 ----------
 
 $('#p-flat').innerHTML = flat
-  ? `As duas fachadas têm <b>${d1(g.facadeArea)} m²</b> no total, dos quais <b>${d1(g.winArea)} m²</b> são vãos. Nas paredes laterais e nas lajes, assume-se que as fracções vizinhas e a caixa de escadas estão à mesma temperatura. O modelo atribui-lhes fluxo nulo.`
+  ? `Fachadas exteriores: <b>${g.faces.length}</b>, com <b>${d1(g.facadeArea)} m²</b> no total, dos quais <b>${d1(g.winArea)} m²</b> são vãos. O cálculo assume que as fracções vizinhas e a caixa de escadas estão à mesma temperatura e atribui fluxo nulo às paredes e lajes partilhadas.`
   : `As quatro fachadas têm <b>${d1(g.facadeArea)} m²</b> no total, dos quais <b>${d1(g.winArea)} m²</b> são vãos. A cobertura tem <b>${d1(g.roofArea)} m²</b> e o pavimento sobre o solo <b>${d1(g.groundArea)} m²</b>.`;
 
 const cold = compute({ ...state, tOut: 3 });
@@ -246,7 +248,7 @@ $('#p-ladder').innerHTML = degrau < 1
 $('#p-bench').innerHTML =
   `O consumo médio de aquecimento em Portugal é 5% da necessidade teórica a 20 °C (Magalhães &amp; Leal, 2014). ` +
   `Os <b>${fmt(r.eSeasonM2, 0)} kWh/m²</b> desta página e os 192 kWh/m² que os autores calculam para o parque pertencem à mesma família de números. ` +
-  (flat ? 'O estudo cobre o parque nacional. Este apartamento tem duas fachadas exteriores e vizinhos em cima e em baixo.'
+  (flat ? 'O estudo cobre o parque nacional. O cenário refere-se a uma fracção num piso intermédio.'
     : 'O estudo cobre o parque nacional. Esta moradia tem quatro fachadas, cobertura e pavimento expostos.');
 } else {
   // Verao: a escada compara o conforto com a casa em queda livre.

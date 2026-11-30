@@ -1,7 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
-import { DEVICE_NAMES } from './shared.js?v=21bb07ae4e';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=21bb07ae4e';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=f1f842838b';
 
 function finishes() {
   return {
@@ -140,59 +139,54 @@ function hearth(to,m) {
   coals(to,m,.09,.19);
 }
 
-// Each part is drawn once and instanced in its installed position and in the close-up.
-export function buildEquipment(plot, inspection, { w, d, h }, positions = null) {
-  const m = finishes();
-  const room = group(plot), bench = group(inspection);
-  const front = positions?.freestanding ?? [.93,0,1.53];
-  const rear = positions?.hearth ?? [1.53,0,-d/2+.52];
-  const mounted = positions?.split ?? [1.32,h-.59,-d/2+.40];
-  const outdoor = positions?.outdoor ?? [w/2+.61,-.09,1.37];
-  const oldPosition = positions?.window ?? [w/2-.10,1.46,-1.47];
-  const splitParts = (modern) => [
-    [(part) => split(part,m,modern), mounted, [-.73,.83,0], positions?.splitYaw ?? 0],
-    [(part) => condenser(part,m), outdoor, [.72,.02,.16], positions?.outdoorYaw ?? .30],
+// Installed positions are shared by both views. Only equipment with an outdoor
+// component is visible on a closed facade.
+export function buildEquipment(plot, { w, d, h }, positions = null) {
+  const m=finishes(), room=group(plot), built=new Map();
+  const freestanding=positions?.freestanding ?? [.93,0,1.53];
+  const combustion=positions?.hearth ?? [1.53,0,-d/2+.52];
+  const mounted=positions?.split ?? [1.32,h-.59,-d/2+.40];
+  const outdoor=positions?.outdoor ?? [w/2+.61,-.09,1.37];
+  const old=positions?.window ?? [w/2-.10,1.46,-1.47];
+  const splitParts = modern => [
+    [(to) => split(to,m,modern), mounted,positions?.splitYaw ?? 0,'Unidade interior'],
+    [condenser,outdoor,positions?.outdoorYaw ?? .30,'Unidade exterior',true],
   ];
-  const catalog = {
-    el: [[(p) => radiator(p,m),front]],
-    gas: [[(p) => boiler(p,m),positions?.boiler ?? [2.04,1.02,-d/2+.30],[0,0,0],positions?.boilerYaw ?? 0]],
-    wood: [[(p) => woodInsert(p,m),rear]],
-    pellet: [[(p) => pelletStove(p,m),front]],
-    but: [[(p) => butane(p,m),front]],
-    fire: [[(p) => hearth(p,m),rear]],
-    hp: splitParts(true),
-    ac: splitParts(false),
-    old: [[(p) => windowUnit(p,m),oldPosition,[0,0,0],positions?.windowYaw ?? Math.PI/2]],
+  const combustionYaw=positions?.hearthYaw ?? 0;
+  const layout = {
+    el: [[radiator,freestanding,0,'Radiador']],
+    gas: [[boiler,positions?.boiler ?? [2.04,1.02,-d/2+.30],positions?.boilerYaw ?? 0,'Caldeira']],
+    wood: [[woodInsert,combustion,combustionYaw,'Recuperador']],
+    pellet: [[pelletStove,freestanding,0,'Salamandra']],
+    but: [[butane,freestanding,0,'Aquecedor']],
+    fire: [[hearth,combustion,combustionYaw,'Lareira']],
+    hp: splitParts(true), ac: splitParts(false),
+    old: [[windowUnit,old,positions?.windowYaw ?? Math.PI/2,'A/C de janela',true]],
   };
-  const views = {};
-  for (const [id, parts] of Object.entries(catalog)) {
-    const installed = group(room), close = group(bench);
-    const anchors = {};
-    for (const [index, [build, place, sample = [0,0,0], yaw = 0]] of parts.entries()) {
-      const part = group(installed);
-      build(part);
-      const copy = part.clone(true);
-      const bounds = new T.Box3().setFromObject(part);
-      const center = bounds.getCenter(new T.Vector3());
-      anchors[index ? 'B' : 'A'] = group(part,center.x,bounds.max.y,center.z);
-      if (!positions && place === outdoor) box(installed,m.lime,place[0]-.19,place[1]-.081,place[2],1.47,.16,.90);
-      part.position.set(...place);
-      part.rotation.y = yaw;
-      copy.position.set(...sample);
-      close.add(copy);
-    }
-    installed.visible = close.visible = false;
-    views[id] = { name: DEVICE_NAMES[id], anchors, installed, close };
-  }
-  let active;
+  let current;
   function select(id) {
-    const next = views[id];
-    if (next !== active) {
-      if (active) active.installed.visible = active.close.visible = false;
-      next.installed.visible = next.close.visible = true;
-      active = next;
+    if (!built.has(id)) {
+      const root=group(room);
+      const parts=layout[id].map(([build,place,yaw,label,outside=false]) => {
+        const part=group(root);
+        build(part,m);
+        const bounds=new T.Box3().setFromObject(part);
+        const centre=bounds.getCenter(new T.Vector3());
+        const anchor=group(part,centre.x,bounds.max.y,centre.z);
+        part.position.set(...place);
+        part.rotation.y=yaw;
+        if (!positions && place===outdoor) box(part,m.lime,0,-.08,0,1.47,.16,.90);
+        return {part,anchor,label,outside};
+      });
+      built.set(id,{root,parts});
     }
-    return active;
+    if (current) current.root.visible=false;
+    current=built.get(id);
+    current.root.visible=true;
   }
-  return { select, bench, room };
+  function show(view) {
+    for (const item of current.parts) item.part.visible = view==='cut' || item.outside;
+    return current.parts.filter(item => item.part.visible);
+  }
+  return {select,show};
 }

@@ -1,7 +1,9 @@
 // Estado, formato e endereco partilhados pelas tres paginas.
 // A calculadora, o metodo e o investimento leem a mesma query string.
 
-import { COOL_SOURCES, DEFAULTS, DWELLINGS, SOURCE_DEFS } from './model.js?v=21bb07ae4e';
+import { COOL_SOURCES, DEFAULTS, DWELLINGS, SOURCE_DEFS } from './model.js?v=f1f842838b';
+
+import { planDefaults, planFor, planName } from './apartment-plan.js?v=f1f842838b';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -54,17 +56,18 @@ const num = (params, k, def) => {
 
 export function parseState(search) {
   const params = new URLSearchParams(search ?? location.search);
+  const dwelling = params.get('tipo') === 'house' ? 'house' : 'flat';
+  const starting = dwelling === 'house' ? DEFAULTS : planDefaults(planFor(params.get('planta')));
   const state = {
-    ...DEFAULTS,
-    dwelling: params.get('tipo') === 'house' ? 'house' : DEFAULTS.dwelling,
-    area: clamp(num(params, 'a', DEFAULTS.area), 20, 200),
-    winM2: clamp(num(params, 'aw', DEFAULTS.winM2), 1, 60),
+    ...DEFAULTS, ...starting, dwelling,
+    area: clamp(num(params, 'a', starting.area), 20, 200),
+    winM2: clamp(num(params, 'aw', starting.winM2), 1, 60),
     tIn: clamp(num(params, 'ti', DEFAULTS.tIn), 10, 30),
     tOut: clamp(num(params, 'to', DEFAULTS.tOut), -10, 42),
     ach: clamp(num(params, 'ach', DEFAULTS.ach), 0, 3),
     tbShare: clamp(num(params, 'tb', DEFAULTS.tbShare), 0, 0.25),
     hdd18: clamp(num(params, 'hdd', DEFAULTS.hdd18), 400, 3000),
-    occupants: clamp(num(params, 'occ', DEFAULTS.occupants), 0, 6),
+    occupants: clamp(num(params, 'occ', starting.occupants), 0, 6),
     heatHrs: clamp(num(params, 'h', DEFAULTS.heatHrs), 2, 24),
     uWall: clamp(num(params, 'uw', DEFAULTS.uWall), 0.1, 6),
     uRoof: clamp(num(params, 'ur', DEFAULTS.uRoof), 0.1, 6),
@@ -90,6 +93,7 @@ export function parseState(search) {
 export function queryFor(state, sys) {
   const p = new URLSearchParams();
   p.set('tipo', state.dwelling);
+  if (state.dwelling === 'flat') p.set('planta',planFor(state.plan).id);
   p.set('a', state.area);
   p.set('aw', state.winM2);
   p.set('ti', state.tIn);
@@ -122,6 +126,7 @@ export function queryFor(state, sys) {
 export function changesFromBase(s) {
   const d = [];
   if (s.dwelling !== DEFAULTS.dwelling) d.push(DWELLINGS[s.dwelling]);
+  else if (s.plan !== DEFAULTS.plan) d.push(planName(planFor(s.plan)));
   if (Math.abs(s.area - DEFAULTS.area) > 1e-9) d.push(`${fmt(s.area, 0)} m²`);
   if (Math.abs(s.tIn - DEFAULTS.tIn) > 1e-9) d.push(`${fmt(s.tIn, autoDec(s.tIn))} °C dentro`);
   if (Math.abs(s.tOut - DEFAULTS.tOut) > 1e-9) d.push(`${fmt(s.tOut, autoDec(s.tOut))} °C na rua`);

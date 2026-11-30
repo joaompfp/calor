@@ -1,7 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { EL } from './house-geo.js?v=21bb07ae4e';
-import { placeMarker } from './house-render.js?v=21bb07ae4e';
-import { fmt } from './shared.js?v=21bb07ae4e';
+import { EL } from './house-geo.js?v=f1f842838b';
+import { placeMarker } from './house-render.js?v=f1f842838b';
+import { fmt } from './shared.js?v=f1f842838b';
 
 const UP = new T.Vector3(0, 1, 0);
 // The section removes surfaces for visibility; the anchors follow the displaced layers.
@@ -40,7 +40,7 @@ export function makeFlux(layer, legend) {
     return { key, name, num, direction, axis, anchor, labelPoint, arrow, material, stem, tip, badge, line };
   });
 
-  function update({ mode, losses },view,flowAnchor,flat) {
+  function update({ mode, losses },view,flowAnchor) {
     for (const row of rows) {
       const { key, name, num, axis, anchor, arrow, material, stem, tip, badge, line } = row;
       const watts = mode === 'none' ? 0 : losses[key];
@@ -55,9 +55,8 @@ export function makeFlux(layer, legend) {
       arrow.visible = Boolean(start) && amount >= .5;
       line.hidden = badge.hidden = !arrow.visible;
       if (!arrow.visible) continue;
-      const out = flat && key === 'walls' ? [.28,.20,1] : row.direction;
-      axis.set(...out).normalize();
-      anchor.set(...start);
+      axis.set(...(start.direction ?? row.direction)).normalize();
+      anchor.set(...start.position);
       const outside = arrow.position.copy(anchor);
       if (inward) outside.addScaledVector(axis, length);
       arrow.quaternion.setFromUnitVectors(UP, axis.clone().multiplyScalar(inward ? -1 : 1));
