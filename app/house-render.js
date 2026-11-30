@@ -1,5 +1,11 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 
+export function placeMarker(marker, point, camera, width, height) {
+  const p = point.project(camera);
+  marker.style.left = `${(1 + p.x) * width / 2}px`;
+  marker.style.top = `${(1 - p.y) * height / 2}px`;
+}
+
 function frame(camera, root, width, height, { fillX, fillY, topInset = 0, points = [] }) {
   camera.updateMatrixWorld();
   root.updateWorldMatrix(true,true);

@@ -1,6 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { EL } from './house-geo.js?v=53469ab929';
 import { flowAnchor } from './house-shell.js?v=53469ab929';
+import { placeMarker } from './house-render.js';
 import { fmt } from './shared.js?v=53469ab929';
 
 const UP = new T.Vector3(0, 1, 0);
@@ -75,9 +76,7 @@ export function makeFlux(layer, legend) {
     root.updateWorldMatrix(true, false);
     for (const { badge, labelPoint } of rows) {
       if (badge.hidden) continue;
-      const point = labelPoint.clone().applyMatrix4(root.matrixWorld).project(camera);
-      badge.style.left = `${(1 + point.x) * width / 2}px`;
-      badge.style.top = `${(1 - point.y) * height / 2}px`;
+      placeMarker(badge,labelPoint.clone().applyMatrix4(root.matrixWorld),camera,width,height);
     }
   }
 

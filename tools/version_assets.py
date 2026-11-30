@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 MODULES = ["app.js", "model.js", "house-geo.js", "shared.js", "invest.js", "metodo.js",
            "house-view.js", "house-shell.js", "house-objects.js", "house-flux.js", "house-mesh.js",
-           "house-render.js"]
+           "house-render.js", "house-envelope.js"]
 FILES = ["style.css", "lab.css", *MODULES]
 PAGES = ["index.html", "metodo/index.html", "investimento/index.html"]
 PAT = re.compile(r"\?v=[0-9a-f]{10}")
