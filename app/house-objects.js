@@ -149,17 +149,22 @@ export function buildEquipment(plot, inspection, { w, d, h }) {
   const views = {};
   for (const [id, [name, parts]] of Object.entries(catalog)) {
     const installed = group(room), close = group(bench);
-    for (const [build, place, sample = [0,0,0], yaw = 0] of parts) {
-      const part = group(installed,...place);
+    const anchors = {};
+    for (const [index, [build, place, sample = [0,0,0], yaw = 0]] of parts.entries()) {
+      const part = group(installed);
       build(part);
       const copy = part.clone(true);
+      const bounds = new T.Box3().setFromObject(part);
+      const center = bounds.getCenter(new T.Vector3());
+      anchors[index ? 'B' : 'A'] = group(part,center.x,bounds.max.y + .19,center.z);
       if (place === outdoor) box(installed,m.lime,place[0]-.19,place[1]-.081,place[2],1.47,.16,.90);
+      part.position.set(...place);
       part.rotation.y = yaw;
       copy.position.set(...sample);
       close.add(copy);
     }
     installed.visible = close.visible = false;
-    views[id] = { name, installed, close };
+    views[id] = { name, anchors, installed, close };
   }
   let active;
   function select(id) {
@@ -169,7 +174,7 @@ export function buildEquipment(plot, inspection, { w, d, h }) {
       next.installed.visible = next.close.visible = true;
       active = next;
     }
-    return active.name;
+    return active;
   }
   return { select, bench, room };
 }

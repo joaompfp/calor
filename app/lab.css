@@ -22,6 +22,11 @@
 .model-kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #3b5450; font-weight: 800; }
 #modelDevice { margin-top: 3px; font-size: clamp(17px, 1.55vw, 24px); line-height: 1.12; text-wrap: balance; }
 #modelCycle { font-size: 13px; color: #3b5450; margin-top: 5px; }
+.model-device-key { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 13px; color: #28443d; }
+.model-device-key > span { display: flex; align-items: center; gap: 4px; }
+.model-pin { display: inline-grid; place-items: center; width: 23px; height: 23px; border: 1px solid #fff; border-radius: 3px; color: #fff; background: var(--pin, #24534d); font: 700 12px/1 var(--mono); }
+.model-badges .model-pin { position: absolute; transform: translate(-50%,-50%); }
+.model-device-key .model-pin { width: 19px; height: 19px; }
 #modelEdit { min-height: 36px; margin-top: 1px; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: #285350; background: none; text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 1200px) {
   #houseFigure[data-view]:not([data-view="2d"]) .model-board { grid-template-columns: minmax(0,1fr) minmax(185px,27%); }

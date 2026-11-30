@@ -69,16 +69,21 @@ def season(page, name):
     page.locator("#seasonTop").get_by_role("button", name=name, exact=True).click()
 
 
-def verify_badges(page):
-    expect(page.locator("#modelBadges .flux-badge:visible")).to_have_text([str(n) for n in range(1, 7)])
-    expect(page.locator("#modelLegend li:visible")).to_have_count(6)
+def verify_marks(page, selector, labels):
+    markers = page.locator(selector).filter(visible=True)
+    expect(markers).to_have_text(labels)
     settle(page)
     bounds = page.locator("#modelFrame").bounding_box()
-    for marker in page.locator("#modelBadges .flux-badge:visible").all():
+    for marker in markers.all():
         rect = marker.bounding_box()
         assert bounds["x"] <= rect["x"] and bounds["y"] <= rect["y"], rect
         assert rect["x"] + rect["width"] <= bounds["x"] + bounds["width"], rect
         assert rect["y"] + rect["height"] <= bounds["y"] + bounds["height"], rect
+
+
+def verify_badges(page):
+    expect(page.locator("#modelLegend li:visible")).to_have_count(6)
+    verify_marks(page, "#modelBadges .flux-badge", [str(n) for n in range(1, 7)])
 
 
 def verify_detail(page):
@@ -114,11 +119,19 @@ def equipment(browser, base):
         for system in ids:
             page.locator(f"[data-sys={system}]").click()
             expect(page.locator("#modelEquipment")).to_have_attribute("data-system", system)
+            dual = system in ("hp", "ac")
+            verify_marks(page, "#modelDevicePins .model-pin", ["A", "B"] if dual else ["A"])
+            expect(page.locator("#modelLocationA")).to_have_text(
+                "Unidade interior" if dual else "Na janela" if system == "old" else "Na casa")
+            expect(page.locator("#modelLocationB")).to_be_visible(visible=dual)
             image = verify_detail(page)
             assert image not in images, system
             images.add(image)
+            if system == "ac":
+                page.locator(".lab-intro").scroll_into_view_if_needed()
+                shot(page, "split-mobile")
     assert not errors, errors
-    print("Aparelhos: cada modelo renderiza em primeiro plano a 390 px")
+    print("Aparelhos: pormenor em 3D e posição assinalada no corte a 390 px")
     page.close()
 
 
@@ -131,6 +144,7 @@ def scenario(page, base):
     expect(page.locator("#jumpResults")).to_contain_text("Défice de aquecimento")
     expect(page.locator("#modelDevice")).to_have_text("Radiador eléctrico")
     expect(page.locator("#modelCycle")).to_have_text("Rendimento: 100%.")
+    verify_marks(page, "#modelDevicePins .model-pin", ["A"])
     expect(page.locator("#modelLayers")).to_be_hidden()
     expect(page.locator("#c-tOut")).to_have_value("12.3")
     check_layout(page)
@@ -139,6 +153,7 @@ def scenario(page, base):
     before = canvas.screenshot()
     page.get_by_role("button", name="Exterior", exact=True).click()
     expect(page.locator("#houseFigure")).to_have_attribute("data-view", "whole")
+    expect(page.locator("#modelDevicePins")).to_be_hidden()
     settle(page)
     shot(page, "exterior")
     assert canvas.screenshot() != before
@@ -149,6 +164,7 @@ def scenario(page, base):
     page.get_by_role("button", name="Corte", exact=True).click()
     page.get_by_role("button", name="Fluxos de calor").click()
     verify_badges(page)
+    expect(page.locator("#modelDevicePins")).to_be_hidden()
     expect(page.locator('#modelLegend li[data-direction="out"]:visible')).to_have_count(6)
     before = canvas.screenshot()
     season(page, "Verão")

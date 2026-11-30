@@ -60,6 +60,7 @@
           <div class="model-weather model-inside"><span>Interior</span><b id="sceneIn">20 °C</b><small>Temperatura alvo</small></div>
           <div id="modelCanvas" class="model-canvas" role="img" aria-label="Maquete interactiva de uma moradia" hidden></div>
           <div id="modelBadges" class="model-badges" aria-hidden="true" hidden></div>
+          <div id="modelDevicePins" class="model-badges device-pins" aria-hidden="true" hidden></div>
         <!-- CASA:INICIO -->
         <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte da moradia com os fluxos de calor">
           <defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
@@ -120,6 +121,10 @@
           <div class="model-device-info">
             <span class="model-kicker">Aparelho</span>
             <strong id="modelDevice"></strong>
+            <div class="model-device-key" aria-label="Posições na casa" role="group">
+              <span><b class="model-pin" aria-hidden="true">A</b><span id="modelLocationA"></span></span>
+              <span id="modelLocationB" hidden><b class="model-pin" aria-hidden="true">B</b>Unidade exterior</span>
+            </div>
             <span id="modelCycle"></span>
             <button type="button" id="modelEdit" aria-controls="pane-apar">Mudar aparelho</button>
           </div>

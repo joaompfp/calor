@@ -6,6 +6,24 @@ export function placeMarker(marker, point, camera, width, height) {
   marker.style.top = `${(1 - p.y) * height / 2}px`;
 }
 
+export function makeMarkers(layer, labels) {
+  const markers = labels.map((label) => {
+    const element = document.createElement('span');
+    element.className = 'model-pin';
+    element.textContent = label;
+    layer.append(element);
+    return { label, element };
+  });
+  const point = new T.Vector3();
+  return (anchors, camera, width, height) => {
+    for (const { label, element } of markers) {
+      const anchor = anchors[label];
+      element.hidden = !anchor;
+      if (anchor) placeMarker(element,anchor.getWorldPosition(point),camera,width,height);
+    }
+  };
+}
+
 function frame(camera, root, width, height, { fillX, fillY, topInset = 0, points = [] }) {
   camera.updateMatrixWorld();
   root.updateWorldMatrix(true,true);
