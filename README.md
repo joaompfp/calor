@@ -4,7 +4,7 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
-A calculadora abre com uma maquete interactiva. No corte, as letras assinalam a posição do aparelho e ligam-no à vista de pormenor. Em Camadas, os números ligam as peças à legenda e os botões comparam o isolamento de referência com o escolhido, mantendo as restantes condições. Os dois custos são calculados com o mesmo modelo térmico. Sem WebGL2, a calculadora mantém o corte 2D.
+A cena 3D preenche o ecrã. A vista Exterior mostra uma moradia com materiais fotográficos e céu HDR. Interior mostra a posição do aparelho; Aparelho aproxima a câmara e Camadas compara o isolamento de referência com o escolhido. A caixa Ajustar casa reúne a temperatura, a área, o horário, o isolamento e o equipamento. Os resultados vêm do mesmo cálculo e o cenário mantém-se no endereço. Sem WebGL2, continua disponível o corte 2D.
 
 ## O que a página responde
 
@@ -32,7 +32,7 @@ site=$(mktemp -d) && ln -s "$PWD/app" "$site/calor" && python3 -m http.server --
 
 A calculadora abre em http://127.0.0.1:8791/calor/. O teste `python3 tools/check_house.py` usa um servidor temporário próprio. Requer Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
 
-Three.js 0.183.2 (MIT) está em `app/vendor/three-0.183.2/`, com os módulos `build/three.module.min.js` e `build/three.core.min.js` do pacote npm.
+A cena é servida pelo próprio site, com Three.js 0.183.2 e meshoptimizer 1.2.0 (MIT). Os materiais, o céu HDR e os modelos CC0 estão em [`app/media/casa/`](app/media/casa/README.md), com os créditos dos autores.
 
 Publicar no site Hugo de produção:
 
@@ -58,7 +58,10 @@ gen_metodo.py         gera app/metodo/index.html (equações em KaTeX)
 tools/gen_house.py    desenha o corte da casa em SVG
 tools/version_assets.py  mete hash do conteúdo nos URLs de CSS e JS
 app/house-view.js     controlos da maquete e ligação ao cenário
-app/house-render.js   câmaras e render do corte e do aparelho
+app/house-render.js   perspectiva, iluminação e composição do viewport
+app/house-materials.js texturas e materiais a partir das digitalizações CC0
+app/house-site.js     terreno, pátio e árvores
+app/settings-panel.js caixa flutuante, separadores e foco
 app/house-flux.js     setas e legenda dos fluxos
 app/house-envelope.js comparação do isolamento e legenda das camadas
 app/house-shell.js    corte, exterior e camadas da envolvente

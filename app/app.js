@@ -1,7 +1,7 @@
-import { mountSettings } from './settings-panel.js?v=e831f27531';
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=e831f27531';
-import { EL } from './house-geo.js?v=e831f27531';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=e831f27531';
+import { mountSettings } from './settings-panel.js?v=2f0b58436a';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=2f0b58436a';
+import { EL } from './house-geo.js?v=2f0b58436a';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=2f0b58436a';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -26,21 +26,11 @@ const SEASON = {
 const CASA = (m) => {
   const cool = m === 'cool';
   return [
-    { id: 'area', label: 'Área útil', min: 20, max: 200, step: 5, unit: 'm²',
-      hint: 'Soma dos pisos. A casa de partida tem 80 m².' },
-    { id: 'tIn', label: 'Temperatura em casa', min: 14, max: 30, step: 0.5, unit: '°C',
-      band: cool ? [ISO.sLow, ISO.sHigh] : [ISO.low, ISO.high],
-      hint: cool
-        ? `Zona de conforto de Verão da ISO 7730, classe B: ${ISO.sLow} a ${ISO.sHigh} °C. O topo da banda é o que gasta menos.`
-        : `Zona de conforto de Inverno da ISO 7730, classe B: ${ISO.low} a ${ISO.high} °C.` },
-    { id: 'tOut', label: 'Temperatura na rua', min: -10, max: 42, step: 0.1, unit: '°C',
-      hint: cool
-        ? '28,8 °C é a média das máximas de Agosto em Lisboa (IPMA, 1991-2020). Numa onda de calor, sobe aos 35.'
-        : '12,3 °C é a normal de referência do IPMA para Portugal continental (1991-2020).' },
-    { id: 'heatHrs', label: cool ? 'Horas de ar condicionado' : 'Horas de aquecimento', min: 2, max: 24, step: 1, unit: 'h/dia',
-      hint: cool
-        ? 'Horas por dia com o aparelho ligado. Nas restantes a casa sobe até à temperatura de equilíbrio.'
-        : 'Horas por dia com o sistema ligado. Nas restantes a casa arrefece; a inércia decide quanto.' },
+    { id: 'tIn', label: 'Temperatura desejada', min: 14, max: 30, step: 0.5, quick: 1, unit: '°C',
+      band: cool ? [ISO.sLow, ISO.sHigh] : [ISO.low, ISO.high] },
+    { id: 'tOut', label: 'Temperatura na rua', min: -10, max: 42, step: 0.1, quick: 1, unit: '°C' },
+    { id: 'area', label: 'Área útil', min: 20, max: 200, step: 1, quick: 5, unit: 'm²' },
+    { id: 'heatHrs', label: 'Tempo de utilização', min: 2, max: 24, step: 1, quick: 1, unit: 'h/dia' },
     { id: 'winM2', label: 'Área de janelas', min: 1, max: 60, step: 0.5, unit: 'm²',
       hint: cool
         ? 'Soma dos vidros. Cada m² deixa entrar o sol de 3 m² de parede.'
@@ -70,8 +60,8 @@ const ENV = (m) => {
   ];
   if (cool) {
     list.push({
-      id: 'shade', label: 'Sol que entra', min: 0.15, max: 1, step: 0.05, unit: '%', pct: true,
-      hint: 'Fracção da radiação que chega aos vidros. Sem protecção é 100%. Com estores exteriores ou toldo desce aos 20 a 40%.',
+      id: 'shade', label: 'Sol que entra pelas janelas', min: 0.15, max: 1, step: 0.05, unit: '%', pct: true,
+      hint: 'Sem protecção: 100%. Com estores exteriores, cerca de 20 a 40%.',
     });
   }
   return list;
@@ -83,7 +73,7 @@ const EFF = [
   { id: 'effGas', label: 'Caldeira a gás', min: 0.5, max: 1, step: 0.01, unit: '%', pct: true },
   { id: 'effWood', label: 'Recuperador de lenha', min: 0.3, max: 0.95, step: 0.01, unit: '%', pct: true },
   { id: 'effPellet', label: 'Salamandra de pellets', min: 0.4, max: 0.98, step: 0.01, unit: '%', pct: true },
-  { id: 'effBut', label: 'Esquentador a butano', min: 0.4, max: 0.98, step: 0.01, unit: '%', pct: true },
+  { id: 'effBut', label: 'Aquecedor a butano', min: 0.4, max: 0.98, step: 0.01, unit: '%', pct: true },
   { id: 'effFire', label: 'Lareira aberta', min: 0.02, max: 0.4, step: 0.01, unit: '%', pct: true },
 ];
 
@@ -114,19 +104,25 @@ function ctlText(c, v) {
 
 function makeCtl(c, host) {
   const row = document.createElement('div');
-  row.className = 'ctl';
+  row.className = c.quick ? 'ctl ctl-quick' : 'ctl';
   row.innerHTML = `
     <div class="ctl-top">
       <label class="ctl-label" for="c-${c.id}">${c.label}</label>
-      <span class="ctl-val"><span data-v></span><em>${c.unit || ''}</em></span>
+      ${c.quick ? `<span class="ctl-entry">
+        <input type="text" aria-label="${c.label} (${c.unit})" inputmode="decimal" data-entry autocomplete="off">
+        <span>${c.unit}</span>
+        <button type="button" data-step="-1" aria-label="Diminuir: ${c.label}">−</button>
+        <button type="button" data-step="1" aria-label="Aumentar: ${c.label}">+</button>
+      </span>` : `<span class="ctl-val"><span data-v></span><em>${c.unit || ''}</em></span>`}
     </div>
     <div class="range">
       ${c.band ? '<div class="iso-band"></div>' : ''}
       <input type="range" id="c-${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${state[c.id]}">
     </div>
     ${c.hint ? `<p class="ctl-hint">${c.hint}</p>` : ''}`;
-  const input = $('input', row);
+  const input = $('input[type=range]', row);
   const out = $('[data-v]', row);
+  const entry = $('[data-entry]',row);
   const band = $('.iso-band', row);
   if (band) {
     const left = ((c.band[0] - c.min) / (c.max - c.min)) * 100;
@@ -134,7 +130,7 @@ function makeCtl(c, host) {
     band.style.left = left + '%';
     band.style.width = width + '%';
   }
-  inputs[c.id] = { input, out, c };
+  inputs[c.id] = { input, out, entry, c };
   syncCtl(c.id);
   input.addEventListener('input', () => {
     state[c.id] = parseFloat(input.value);
@@ -146,24 +142,41 @@ function makeCtl(c, host) {
   input.addEventListener('change', () => {
     const m = modeOf(state);
     if (m === uiMode) return;
-    const focused = document.activeElement === input;
+    const focused = document.activeElement === input ? 'input' : document.activeElement === entry ? 'entry' : null;
     buildControls(m);
     render();
-    if (focused) inputs[c.id].input.focus({ preventScroll: true });
+    if (focused) inputs[c.id]?.[focused]?.focus({ preventScroll: true });
   });
+  if (entry) {
+    const apply = (raw) => {
+      const value = clamp(Number.isFinite(raw) ? raw : state[c.id],c.min,c.max);
+      input.value = Number((c.min+Math.round((value-c.min)/c.step)*c.step).toFixed(3));
+      if (Number(input.value) === state[c.id]) { syncCtl(c.id); return; }
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+    };
+    const commit = () => apply(entry.value.trim() ? Number(entry.value.trim().replace(',','.')) : NaN);
+    entry.addEventListener('change',commit);
+    entry.addEventListener('keydown',event => { if (event.key === 'Enter') commit(); });
+    row.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click',() => {
+      apply(state[c.id]+c.quick*Number(button.dataset.step));
+    }));
+  }
   host.appendChild(row);
 }
 
 function syncCtl(id) {
   const ref = inputs[id];
   if (!ref) return;
-  const { input, out, c } = ref;
+  const { input, out, entry, c } = ref;
   const v = state[id];
   input.value = v;
   const p = ((v - c.min) / (c.max - c.min)) * 100;
   input.style.setProperty('--p', p + '%');
-  out.textContent = ctlText(c, v);
-  input.setAttribute('aria-valuetext', `${out.textContent} ${c.unit}`);
+  const label = ctlText(c, v);
+  if (out) out.textContent = label;
+  if (entry) entry.value = label;
+  input.setAttribute('aria-valuetext', `${label} ${c.unit}`);
 }
 
 function makePrice(p, host) {
@@ -203,14 +216,13 @@ let uiMode = null;
 
 function buildControls(mode) {
   uiMode = mode;
-  ['ctls-casa', 'ctls-env', 'ctls-eff'].forEach((id) => {
+  ['ctls-casa', 'ctls-casa-extra', 'ctls-env', 'ctls-shade', 'ctls-eff'].forEach((id) => {
     const h = document.getElementById(id);
     if (h) h.replaceChildren();
   });
   Object.keys(inputs).forEach((k) => { if (!k.startsWith('p-')) delete inputs[k]; });
-  const casa = $('#ctls-casa');
-  if (casa) CASA(mode).forEach((c) => makeCtl(c, casa));
-  ENV(mode).forEach((c) => makeCtl(c, $('#ctls-env')));
+  CASA(mode).forEach(c => makeCtl(c, $(c.quick ? '#ctls-casa' : '#ctls-casa-extra')));
+  ENV(mode).forEach(c => makeCtl(c, $(c.id === 'shade' ? '#ctls-shade' : '#ctls-env')));
   (mode === 'cool' ? EFFC : EFF).forEach((c) => makeCtl(c, $('#ctls-eff')));
 }
 
@@ -226,27 +238,21 @@ if (seasonTop) {
 }
 
 /* ---------- painel lateral ---------- */
-const settings = mountSettings($('#dock'), (name) => {
+function inspect(name) {
   if (name === 'env') preview?.inspectLayers();
+  if (name === 'apar') preview?.inspectDevice();
+}
+const settings = mountSettings($('#dock'), {
+  trigger: $('#adjust'),
+  onToggle: (open) => { document.body.dataset.settings = open ? 'open' : 'closed'; preview?.reframe(); },
+  onSelect: inspect,
 });
-$('.mobile-settings').addEventListener('click', (event) => {
-  event.preventDefault();
-  settings.focus('casa');
-});
-$('#jumpResults').addEventListener('click', () => {
-  $('#sec-real').closest('details').open = true;
-  settings.focus('results');
-});
-$('#modelEdit').addEventListener('click', () => settings.focus('apar'));
-$('#modelEditInsulation').addEventListener('click', () => settings.focus('env'));
+$('#modelEdit').addEventListener('click', event => settings.open('apar',event.currentTarget));
+$('#modelEditInsulation').addEventListener('click', event => settings.open('env',event.currentTarget));
+$('#jumpResults').addEventListener('click', () => { settings.close(); $('#sec-real').closest('details').open = true; });
 
 /* ---------- chips ---------- */
 const chipHost = $('#chips');
-const SYS_NAMES = {
-  hp: 'Bomba de calor', wood: 'Lenha', pellet: 'Pellets', gas: 'Gás natural',
-  el: 'Electricidade', but: 'Butano', fire: 'Lareira',
-  ac: 'Ar condicionado', old: 'A/C antigo',
-};
 const CHIPS = {
   heat: ['hp', 'wood', 'pellet', 'gas', 'el', 'but', 'fire'],
   cool: ['ac', 'hp', 'old'],
@@ -260,7 +266,7 @@ function buildChips(mode) {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.sys = id;
-    b.textContent = SYS_NAMES[id];
+    b.textContent = DEVICE_NAMES[id];
     b.addEventListener('click', () => {
       if (mode === 'cool') sysCool = id;
       else sysHeat = id;
@@ -788,8 +794,6 @@ function drawDeficit(r, c) {
   const hTxt = fmt(state.heatHrs, 0);
   const pct = need > 0 ? (100 * real) / need : 0;
 
-  $('#jumpResults').textContent = gap > 0
-    ? `Défice de aquecimento: ${fmt(gap, 0)} kWh por época` : 'Ver resultados';
   const h2 = $('#real-h');
   const lede = $('#defLede');
   const regime = r.hrs >= 24
@@ -831,8 +835,6 @@ function drawCoolDeficit(r, c) {
   const tOutTxt = fmt(state.tOut, autoDec(state.tOut));
   const hTxt = fmt(r.hrs, 0);
   const gap = Math.max(0, r.tEq - state.tIn);
-  $('#jumpResults').textContent = gap > 0
-    ? `Sem ar condicionado: ${fmt(gap, 1)} °C acima do alvo` : 'Ver resultados de arrefecimento';
   $('#real-h').textContent =
     `Arrefecer esta casa pede ${fmt(needR, 0)} kWh e ${fmt(needEur, 0)} € por Verão`;
   $('#defLede').innerHTML =
@@ -871,8 +873,7 @@ function render() {
   $('#monthlyLabel').textContent = `Custo estimado de ${cool ? 'arrefecimento' : 'aquecimento'}`;
   const month = fmt(c.eurMonth, 0);
   $('#eurMonth').textContent = month;
-  $('#mobileCost').textContent = ` · ${month} €/mês`;
-  $('#stageArea').textContent = `Moradia · ${fmt(state.area, 0)} m² úteis`;
+  $('#stageArea').textContent = `${fmt(state.area, 0)} m²`;
   $('#sceneOut').textContent = `${oTxt} °C`;
   $('#sceneIn').textContent = `${tTxt} °C`;
   $('#modelFrame').dataset.mode = mode;
@@ -888,14 +889,10 @@ function render() {
     note.hidden = true;
   }
 
-  $('#fonteK').textContent = cool ? 'Aparelho' : 'Fonte de calor';
-  $('#fonteNote').textContent = cool
-    ? 'No Verão só há uma energia a comprar, a electricidade. O que muda é a máquina que a usa para tirar calor de casa.'
-    : 'Os kWh de calor são os mesmos em qualquer fonte. Muda quanto custa cada kWh útil, e com ele a factura.';
   $('#heroSys').textContent = c.name;
   const sn = $('#srcNote');
   if (sn) sn.textContent = srcNoteText(c.id);
-  $('#dockSum').textContent = `${fmt(state.area, 0)} m² · ${tTxt} °C · ${SYS_NAMES[c.id]}`;
+  $('#dockSum').textContent = `${fmt(state.area, 0)} m² · ${tTxt} °C · ${DEVICE_NAMES[c.id]}`;
   $('#heroSysRate').textContent = `${fmt(c.eurKwh, 4)} € por kWh ${cool ? 'de frio' : 'útil'}`;
   $('#eurDay').textContent = fmt(c.eurDay, 2);
   $('#eurSeason').textContent = fmt(c.eurSeason, 0);
@@ -1012,7 +1009,8 @@ function updatePreview(result, system) {
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=e831f27531').then(({ mountHouse }) => {
+import('./house-view.js?v=2f0b58436a').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
+  inspect(settings.active);
 }).catch((error) => console.info('Vista 2D disponível:', error.message));

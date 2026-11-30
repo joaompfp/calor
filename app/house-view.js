@@ -1,11 +1,16 @@
-import { buildHouse, HOUSE } from './house-shell.js?v=e831f27531';
-import { buildEquipment } from './house-objects.js?v=e831f27531';
-import { makeMarkers, makeStage } from './house-render.js?v=e831f27531';
-import { makeFlux } from './house-flux.js?v=e831f27531';
-import { LAYER_LABELS, makeEnvelope } from './house-envelope.js?v=e831f27531';
-import { fmt } from './shared.js?v=e831f27531';
+import * as T from './vendor/three-0.183.2/three.module.min.js';
+import { GLTFLoader } from './vendor/three-0.183.2/GLTFLoader.js';
+import { MeshoptDecoder } from './vendor/meshoptimizer-1.2.0/decoder.js';
+import { buildHouse, HOUSE } from './house-shell.js?v=2f0b58436a';
+import { buildEquipment } from './house-objects.js?v=2f0b58436a';
+import { makeMarkers, makeStage } from './house-render.js?v=2f0b58436a';
+import { makeFlux } from './house-flux.js?v=2f0b58436a';
+import { LAYER_LABELS, makeEnvelope } from './house-envelope.js?v=2f0b58436a';
+import { makeMaterials } from './house-materials.js?v=2f0b58436a';
+import { buildSite } from './house-site.js?v=2f0b58436a';
+import { fmt } from './shared.js?v=2f0b58436a';
 
-const START = { azimuth: .60, tilt: .58 };
+const CAMERAS = { whole:[.34,.205], cut:[.51,.55], layers:[.54,.53], device:[.25,.15] };
 
 function cycleText(mode,{ id,eff }) {
   if (mode === 'cool') return `Retira ${fmt(eff,1)} kWh de calor por kWh eléctrico.`;
@@ -13,55 +18,80 @@ function cycleText(mode,{ id,eff }) {
   return `Rendimento: ${fmt(100*eff,0)}%.`;
 }
 
+function composition(frame, dock, view, flux) {
+  const w=frame.clientWidth, h=frame.clientHeight;
+  const compact=w<760, studio=view==='device', layers=view==='layers';
+  const panel=dock && !dock.hidden ? dock.getBoundingClientRect() : null;
+  const stage=frame.getBoundingClientRect();
+  const open=panel && panel.top < stage.bottom;
+  if (compact) {
+    const top = w < 360 ? .22 : .235;
+    const bottom = open ? Math.max(.41,Math.min(.82,(panel.top-stage.top)/h-.018)) : .79;
+    return {x:.50,y:(top+bottom)/2,w:studio?.83:flux?.86:.96,h:Math.max(.18,bottom-top)};
+  }
+  if (open) {
+    const free = 1-(panel.width+35)/w;
+    return {x:free*.54,y:.53,w:free*(flux?.83:.91),h:layers?.57:.62};
+  }
+  return {x:.565,y:studio?.51:.535,w:studio?.67:flux?.75:.82,h:layers?.54:.68};
+}
+
 export function mountHouse(figure) {
   const find = (selector) => figure.querySelector(selector);
   const frame = find('#modelFrame'), host = find('#modelCanvas'), fallback = find('#house');
   const tools = find('#modelTools'), fluxKey = find('#modelFlux'), fluxLegend = find('#modelLegend');
-  const equipment = find('#modelEquipment'), detail = find('#modelDetail');
-  const device = find('#modelDevice'), cycle = find('#modelCycle');
+  const equipment = find('#modelEquipment'), device = find('#modelDevice'), cycle = find('#modelCycle');
   const devicePins = find('#modelDevicePins'), layerPins = find('#modelLayerPins');
   const locationA = find('#modelLocationA'), locationB = find('#modelLocationB');
   const layers = find('#modelLayers'), compare = find('#modelCompare');
-  const fluxBadges = find('#modelBadges');
-  const canvas = document.createElement('canvas'), close = document.createElement('canvas');
-  const stage = makeStage(canvas);
+  const fluxBadges = find('#modelBadges'), dock = document.querySelector('#dock');
+  const canvas = document.createElement('canvas');
+  const manager = new T.LoadingManager(() => {
+    figure.dataset.materials = 'ready';
+    stage.invalidate();
+    requestPaint();
+  });
+  const stage = makeStage(canvas,manager);
   if (!stage) return null;
+  const materials = makeMaterials(manager);
   const positionDevicePins = makeMarkers(devicePins,{ A:'A', B:'B' });
   const positionLayerPins = makeMarkers(layerPins,LAYER_LABELS);
   const envelope = makeEnvelope(figure,refreshEnvelope);
-  const house = buildHouse(stage.scene);
+  const models = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
+  const house = buildHouse(stage.scene,materials,models);
+  const site = buildSite(stage.scene,materials,HOUSE,models);
   const devices = buildEquipment(house.plot,stage.inspection,HOUSE);
   const flux = makeFlux(fluxBadges,fluxLegend);
   house.plot.add(flux.root);
   canvas.setAttribute('aria-hidden','true');
-  host.append(canvas); detail.append(close);
+  host.append(canvas);
 
   const buttons = [...tools.querySelectorAll('[data-view]')];
-  let latest, view = 'cut', { azimuth, tilt } = START;
+  let latest, view = 'whole', [azimuth, tilt] = CAMERAS.whole;
   let showFlux = false, queued = false, lost = false, painted = false;
-  let detailKey, installed;
+  let installed, layoutKey, envelopeKey;
   function display3D(on) {
-    host.hidden = tools.hidden = equipment.hidden = !on;
+    const studio = view === 'device';
+    host.hidden = tools.hidden = !on;
+    equipment.hidden = !on || (view !== 'cut' && !studio);
     fallback.toggleAttribute('hidden',on);
     layers.hidden = compare.hidden = !on || view !== 'layers';
-    fluxLegend.hidden = fluxBadges.hidden = !on || !showFlux;
+    fluxLegend.hidden = fluxBadges.hidden = !on || !showFlux || studio;
+    fluxKey.disabled = studio;
     if (!on) devicePins.hidden = layerPins.hidden = true;
     figure.dataset.view = on ? view : '2d';
   }
   function paint() {
     queued = false;
-    if (!latest || lost || !frame.clientWidth || !frame.clientHeight) return;
+    if (!latest || figure.dataset.materials !== 'ready' || lost || !frame.clientWidth || !frame.clientHeight) return;
     const { clientWidth:w, clientHeight:h } = frame;
-    const { clientWidth:dw, clientHeight:dh } = detail;
-    const key = `${latest.system.id}/${dw}/${dh}`;
+    const studio = view === 'device';
     try {
-      if (dw && dh && detailKey !== key) {
-        stage.drawDetail(devices.bench,close,dw,dh);
-        detailKey = key;
-      }
-      const pitch = view === 'whole' ? Math.min(.49,tilt) : tilt;
-      const camera = stage.draw(house.plot,w,h,azimuth,pitch,showFlux ? flux.points() : []);
-      if (showFlux) flux.positionBadges(camera,w,h);
+      const rect = composition(frame,dock,view,showFlux && !studio);
+      const camera = stage.draw(studio ? devices.bench : house.plot,{
+        w,h,rect,studio,azimuth,tilt,points:showFlux && !studio ? flux.points() : [],
+      });
+      if (showFlux && !studio) flux.positionBadges(camera,w,h);
       const annotate = !showFlux && Math.cos(azimuth) >= 0 && Math.sin(azimuth) >= 0;
       devicePins.hidden = !annotate || view !== 'cut';
       layerPins.hidden = !annotate || view !== 'layers';
@@ -80,31 +110,46 @@ export function mountHouse(figure) {
     if (!queued && !lost) { queued = true; requestAnimationFrame(paint); }
   }
   function refreshEnvelope() {
-    if (!latest) return;
+    if (!latest || lost) return;
     const { materials, result } = envelope.present(view);
-    house.update(materials);
+    const key = Object.values(materials).join('/');
+    if (key !== envelopeKey) {
+      house.update(materials);
+      stage.invalidate();
+      requestPaint();
+      envelopeKey = key;
+    }
     flux.update(result,view);
-    requestPaint();
-  }
-  function setView(next) {
-    view = next;
-    house.setView(view);
-    if (painted && !lost) display3D(true);
-    buttons.forEach((b) => b.setAttribute('aria-pressed',String(b.dataset.view===view)));
-    refreshEnvelope();
+    if (showFlux) requestPaint();
   }
   function choose(next) {
-    ({ azimuth, tilt } = START);
-    setView(next);
+    view = next;
+    [azimuth,tilt] = CAMERAS[view];
+    house.setView(view);
+    site.setView(view);
+    flux.root.visible = showFlux && view !== 'device';
+    if (painted && !lost) display3D(true);
+    buttons.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.view===view)));
+    envelopeKey = undefined;
+    stage.invalidate();
+    refreshEnvelope();
   }
   function update(data) {
     if (lost) return;
     latest = data;
     const { result, system } = data;
     const summer = result.mode === 'cool';
-    frame.dataset.light = summer ? 'sun' : 'winter';
-    stage.lighting(summer);
-    house.plot.scale.set(result.geom.w/HOUSE.w,1,result.geom.d/HOUSE.d);
+    const x=result.geom.w/HOUSE.w, z=result.geom.d/HOUSE.d;
+    const geometry = `${x}/${z}/${summer}/${system.id}`;
+    if (layoutKey !== geometry) {
+      frame.dataset.light = summer ? 'sun' : 'winter';
+      stage.lighting(summer);
+      site.lighting(summer);
+      house.plot.scale.set(x,1,z);
+      site.resize(x,z);
+      requestPaint();
+      layoutKey = geometry;
+    }
     installed = devices.select(system.id);
     device.textContent = installed.name;
     locationB.hidden = !installed.anchors.B;
@@ -115,26 +160,26 @@ export function mountHouse(figure) {
     refreshEnvelope();
   }
 
-  buttons.forEach((b) => b.addEventListener('click',() => choose(b.dataset.view)));
+  buttons.forEach(button => button.addEventListener('click',() => choose(button.dataset.view)));
   fluxKey.addEventListener('click',() => {
     showFlux = !showFlux;
-    flux.root.visible = showFlux;
+    flux.root.visible = showFlux && view !== 'device';
     fluxKey.setAttribute('aria-pressed',String(showFlux));
     display3D(true);
     requestPaint();
   });
   find('#modelRotate').addEventListener('click',() => { azimuth += Math.PI/8; requestPaint(); });
   let drag;
-  canvas.addEventListener('pointerdown',(e) => {
-    if (!e.isPrimary || e.button !== 0) return;
-    drag = { id:e.pointerId,x:e.clientX,y:e.clientY };
-    canvas.setPointerCapture(e.pointerId);
+  canvas.addEventListener('pointerdown',(event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = { id:event.pointerId,x:event.clientX,y:event.clientY };
+    canvas.setPointerCapture(event.pointerId);
   });
-  canvas.addEventListener('pointermove',(e) => {
-    if (drag?.id !== e.pointerId) return;
-    azimuth -= (e.clientX-drag.x)*.009;
-    if (e.pointerType === 'mouse') tilt = Math.min(1.06,Math.max(.29,tilt+(e.clientY-drag.y)*.005));
-    drag.x=e.clientX; drag.y=e.clientY;
+  canvas.addEventListener('pointermove',(event) => {
+    if (drag?.id !== event.pointerId) return;
+    azimuth -= (event.clientX-drag.x)*.009;
+    if (event.pointerType === 'mouse') tilt = Math.min(1.05,Math.max(.12,tilt+(event.clientY-drag.y)*.005));
+    drag.x=event.clientX; drag.y=event.clientY;
     requestPaint();
   });
   canvas.addEventListener('lostpointercapture',() => { drag = undefined; });
@@ -145,9 +190,14 @@ export function mountHouse(figure) {
     display3D(false);
   }
   canvas.addEventListener('webglcontextlost',showFallback);
-  flux.root.visible = false;
   display3D(false);
-  setView(view);
-  observer.observe(frame); observer.observe(detail);
-  return { update, inspectLayers: () => { if (!lost && view !== 'layers') choose('layers'); } };
+  choose(view);
+  observer.observe(frame);
+  if (dock) observer.observe(dock);
+  return {
+    update,
+    reframe: requestPaint,
+    inspectLayers: () => { if (!lost && view !== 'layers') choose('layers'); },
+    inspectDevice: () => { if (!lost && view !== 'device') choose('device'); },
+  };
 }

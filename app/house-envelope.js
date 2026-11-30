@@ -1,5 +1,5 @@
-import { compute } from './model.js?v=e831f27531';
-import { fmt } from './shared.js?v=e831f27531';
+import { compute } from './model.js?v=2f0b58436a';
+import { fmt } from './shared.js?v=2f0b58436a';
 
 const ENVELOPE = [
   ['roof','Telhado','uRoof','1'], ['walls','Paredes','uWall','2'],

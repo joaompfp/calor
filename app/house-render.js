@@ -1,4 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
+import { HDRLoader } from './vendor/three-0.183.2/HDRLoader.js';
+import { media } from './house-materials.js?v=2f0b58436a';
 
 export function placeMarker(marker, point, camera, width, height) {
   const p = point.project(camera);
@@ -24,100 +26,107 @@ export function makeMarkers(layer, labels) {
   };
 }
 
-function frame(camera, root, width, height, { fillX, fillY, topInset = 0, points = [] }) {
-  camera.updateMatrixWorld();
+// Fit visible geometry in an off-centre rectangle to leave room for the interface.
+function frame(camera, root, width, height, azimuth, tilt, rect, points) {
+  const centre = new T.Vector3(), eye = new T.Vector3(), p = new T.Vector3();
+  const world = [];
   root.updateWorldMatrix(true,true);
-  const projected = new T.Box2(), p = new T.Vector3(), matrix = new T.Matrix4();
-  const include = (p) => {
-    p.applyMatrix4(matrix);
-    projected.expandByPoint(p);
-  };
   root.traverseVisible((object) => {
     if (!object.isMesh) return;
     if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
-    matrix.multiplyMatrices(camera.matrixWorldInverse,object.matrixWorld);
     const { min, max } = object.geometry.boundingBox;
     for (const x of [min.x,max.x]) for (const y of [min.y,max.y]) for (const z of [min.z,max.z]) {
-      include(p.set(x,y,z));
+      world.push(new T.Vector3(x,y,z).applyMatrix4(object.matrixWorld));
     }
   });
-  matrix.multiplyMatrices(camera.matrixWorldInverse,root.matrixWorld);
-  points.forEach((point) => include(p.copy(point)));
-  const aspect = width/height, size = projected.getSize(new T.Vector2());
-  const span = Math.max(size.x / aspect / fillX, size.y / fillY);
-  const center = projected.getCenter(new T.Vector2());
-  const dx = span*aspect/2, dy = span/2, cy = center.y + span*topInset;
-  Object.assign(camera,{left:center.x-dx,right:center.x+dx,top:cy+dy,bottom:cy-dy});
-  camera.updateProjectionMatrix();
+  points.forEach(point => world.push(point.clone().applyMatrix4(root.matrixWorld)));
+  new T.Box3().setFromPoints(world).getCenter(centre);
+  eye.set(Math.sin(azimuth)*Math.cos(tilt),Math.sin(tilt),Math.cos(azimuth)*Math.cos(tilt));
+  camera.position.copy(centre).add(eye);
+  camera.lookAt(centre);
+  const inverse = camera.quaternion.clone().invert();
+  const vertical = Math.tan(T.MathUtils.degToRad(camera.fov/2)), horizontal = vertical*width/height;
+  let distance = .24;
+  for (const point of world) {
+    p.copy(point).sub(centre).applyQuaternion(inverse);
+    distance = Math.max(distance,p.z+Math.abs(p.x)/(horizontal*rect.w),p.z+Math.abs(p.y)/(vertical*rect.h));
+  }
+  camera.position.copy(centre).addScaledVector(eye,distance);
+  camera.setViewOffset(width,height,width*(.5-rect.x),height*(.5-rect.y),width,height);
+  camera.updateMatrixWorld();
 }
 
-function directional(scene, color, intensity, position) {
-  const light = new T.DirectionalLight(color,intensity);
-  light.position.set(...position);
-  scene.add(light);
-  return light;
+function lights(scene, position, intensity, limit, mapSize) {
+  const ambient = new T.HemisphereLight(0xddeaf4,0xb9a991,.72);
+  const sun = new T.DirectionalLight(0xffedda,intensity);
+  sun.position.set(...position);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(mapSize,mapSize);
+  Object.assign(sun.shadow.camera,{left:-limit,right:limit,top:limit,bottom:-limit,near:.25,far:68});
+  sun.shadow.normalBias = limit > 5 ? .037 : .003;
+  sun.shadow.bias = -.00019;
+  scene.add(ambient,sun);
+  return { ambient, sun };
 }
 
-// Both cameras reuse one WebGL context. The small view stays in a 2D canvas
-// between changes of equipment or size; orbiting the house only paints the house.
-export function makeStage(canvas) {
-  const context = canvas.getContext('webgl2',{alpha:true,antialias:true});
+export function makeStage(canvas, manager) {
+  const context = canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'});
   if (!context) return null;
-  const renderer = new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
-  const ratio = Math.min(window.devicePixelRatio || 1,1.6);
-  renderer.setPixelRatio(ratio);
+  const renderer = new T.WebGLRenderer({canvas,context,antialias:true});
   renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene(), inspection = new T.Scene();
-  const sky = new T.HemisphereLight(0xeaf0f2,0xa59b8e,2.6);
-  scene.add(sky);
-  const sun = directional(scene,0xffefdc,2.55,[-8,12,8]);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024,1024);
-  Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.5,far:40});
-  sun.shadow.normalBias = .028;
-  sun.shadow.bias = -.0002;
-  directional(scene,0xe0f4f6,.64,[8,4,12]);
-  inspection.add(new T.HemisphereLight(0xe7f6fb,0xa3b7ad,2.4));
-  directional(inspection,0xfff4e7,2.65,[-2,5,6]);
-  directional(inspection,0xdff6ff,.85,[4,2,-3]);
-  const camera = new T.OrthographicCamera(-1,1,1,-1,.1,100);
-  const closeCamera = new T.OrthographicCamera(-1,1,1,-1,.1,30);
-  closeCamera.position.set(3.15,2.35,7);
-  closeCamera.lookAt(0,.5,0);
-  let renderW = 0, renderH = 0;
+  scene.background = new T.Color(0xb3bfc3);
+  scene.fog = new T.Fog(0xb5beb4,34,136);
+  inspection.background = new T.Color(0xd6d3cb);
+  inspection.fog = new T.FogExp2(0xd6d3cb,.086);
+  const ground = new T.Mesh(new T.PlaneGeometry(72,72),new T.MeshStandardMaterial({color:0xc7c5bb,roughness:.91}));
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -.037;
+  ground.receiveShadow = true;
+  inspection.add(ground);
+  const { ambient, sun } = lights(scene,[-7,11,9],2.55,17,1536);
+  lights(inspection,[-3,6,5],2.65,3.7,1024);
+  const rim = new T.DirectionalLight(0xe0efff,.55);
+  rim.position.set(2,2,-4);
+  inspection.add(rim);
+  new HDRLoader(manager).load(media('paisagem.hdr'), (sky) => {
+    sky.mapping = T.EquirectangularReflectionMapping;
+    scene.background = scene.environment = inspection.environment = sky;
+    scene.backgroundRotation.y = scene.environmentRotation.y = .64;
+    scene.environmentIntensity = .49;
+    inspection.environmentIntensity = .63;
+  }, undefined, () => {});
+  const camera = new T.PerspectiveCamera(37,1,.035,730);
+  let renderW = 0, renderH = 0, studioBefore, needsShadow = true;
   function size(w,h) {
-    if (w !== renderW || h !== renderH) {
-      renderer.setSize(w,h,false);
-      renderW = w; renderH = h;
-    }
+    if (w === renderW && h === renderH) return;
+    // Keep the full-viewport canvas within a fixed pixel budget on high-DPI screens.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.65,Math.sqrt(2400000/(w*h))));
+    renderer.setSize(w,h,false);
+    renderW = w; renderH = h;
   }
   function lighting(summer) {
-    sky.color.setHex(summer ? 0xf7edda : 0xe6f1f8);
-    sun.position.set(-7,summer ? 13 : 9,summer ? 4 : 9);
-    sun.color.setHex(summer ? 0xffe3b6 : 0xfff1e0);
+    ambient.color.setHex(summer ? 0xf7ebd9 : 0xe2edf8);
+    ambient.intensity = summer ? .82 : .69;
+    sun.position.set(summer ? -6 : -8,summer ? 15 : 10,summer ? 5 : 9);
+    sun.color.setHex(summer ? 0xffe4be : 0xffefdd);
+    sun.intensity = summer ? 3.25 : 2.55;
+    scene.backgroundIntensity = summer ? 1 : .92;
+    needsShadow = true;
   }
-  function draw(root,w,h,azimuth,pitch,points) {
-    camera.position.set(27*Math.sin(azimuth)*Math.cos(pitch),1.1+27*Math.sin(pitch),27*Math.cos(azimuth)*Math.cos(pitch));
-    camera.lookAt(0,1.1,0);
-    frame(camera,root,w,h,{fillX:points.length ? .87 : .92,fillY:.76,topInset:.065,points});
+  function draw(root,{ w,h,azimuth,tilt,rect,studio,points }) {
+    camera.fov = studio ? 31 : 37;
+    frame(camera,root,w,h,azimuth,tilt,rect,points);
     size(w,h);
-    renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene,camera);
+    renderer.shadowMap.needsUpdate = needsShadow || studio !== studioBefore;
+    renderer.render(studio ? inspection : scene,camera);
+    needsShadow = false;
+    studioBefore = studio;
     return camera;
   }
-  function drawDetail(root,target,w,h) {
-    frame(closeCamera,root,w,h,{fillX:.94,fillY:.91});
-    size(w,h);
-    renderer.render(inspection,closeCamera);
-    if (target.width !== canvas.width || target.height !== canvas.height) {
-      target.width = canvas.width; target.height = canvas.height;
-    }
-    const ctx = target.getContext('2d');
-    ctx.clearRect(0,0,target.width,target.height);
-    ctx.drawImage(canvas,0,0);
-  }
-  return { scene, inspection, lighting, draw, drawDetail };
+  return { scene, inspection, lighting, draw, invalidate() { needsShadow = true; } };
 }

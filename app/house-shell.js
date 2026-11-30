@@ -1,48 +1,67 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=e831f27531';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=2f0b58436a';
+import { BRICK, OCHRE, media } from './house-materials.js?v=2f0b58436a';
 
 export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
 const { w, d, h, rise } = HOUSE;
 const ROOF_SLICE = { x: -3.62, width: 3.38 };
 const LAYER_RISE = 1.18, LAYER_GAP = .69;
-const OCHRE = 0xbf801c, BRICK = 0x9a5748;
-
-function finishes() {
-  return {
-    plaster: mat(0xeadfce), section: mat(0x8d7265), seal: mat(0x28363a),
-    wood: mat(0xa07a51), tile: mat(0xa34c31), ridge: mat(0xc97350), roof: mat(0x996854),
-    slab: mat(0x8f8376), floor: mat(0xccb89f), wallCore: mat(0xb48268), floorCore: mat(0xa09583), insulation: mat(OCHRE),
-    glass: mat(0x94b7c4, { transparent: true, opacity: .76, roughness: .30, depthWrite: false }),
-    outerPane: mat(0x2c8997, { transparent: true, opacity: .66, roughness: .25, depthWrite: false }),
-    frame: mat(0x424b48), upgradedFrame: mat(0x1c6876), shade: mat(0x49685e), slats: mat(0xadc0a1),
-  };
-}
-
 // Façades and opening details use the same local axes (z faces outdoors).
 function facade(to, m, x, z, yaw, length, openings) {
   const wall = group(to, x, 0, z);
   wall.rotation.y = yaw;
   const solid = (a, b, y1, y2) => {
-    if (b > a && y2 > y1) box(wall, m.plaster, (a+b)/2, (y1+y2)/2, 0, b-a, y2-y1, .30);
+    if (b > a && y2 > y1) skin(wall, m.plaster, (a+b)/2, (y1+y2)/2, 0, b-a, y2-y1, .30, 1.8);
   };
   const windows = [];
+  const pilaster = (a,b) => {
+    if (b > a) skin(wall,m.stone,(a+b)/2,.10,.012,b-a,.20,.343,1.5);
+  };
   let last = -length/2;
   for (const [u, width, bottom, top] of openings) {
     const a = u-width/2, b = u+width/2, height = top-bottom, y = (bottom+top)/2;
     solid(last,a,0,h); solid(a,b,0,bottom); solid(a,b,top,h);
+    pilaster(last,a);
+    if (bottom) pilaster(a,b);
     last = b;
     if (!bottom) {
       box(wall,m.frame,u,y,0,width,height,.17);
       box(wall,m.wood,u,y-.035,.10,width-.11,height-.07,.14);
-      box(wall,m.seal,u+.31,1,.192,.11,.035,.037);
+      for (const dx of [-.33,.33]) box(wall,m.clay,u+dx,y,.176,.016,height-.08,.017);
+      for (const level of [.44,1.25,1.83]) box(wall,m.wood,u,level,.181,width-.15,.052,.026);
+      round(wall,mat(0xa57c46,{ metalness:.61,roughness:.29 }),u+.30,1.02,.214,.047,.053).rotation.x=Math.PI/2;
+      skin(wall,m.paving,u,.035,.147,width+.21,.079,.37,2.24);
+      for (const dx of [-.83,.83]) {
+        box(wall,m.seal,u+dx,1.92,.172,.092,.27,.076);
+        box(wall,mat(0xdac8a1),u+dx,1.92,.228,.071,.19,.045);
+        box(wall,m.seal,u+dx,2.034,.234,.13,.038,.147);
+      }
       continue;
     }
     const trim = [];
     for (const edge of [a+.048,b-.048]) trim.push(box(wall,m.frame,edge,y,0,.096,height,.28));
     for (const edge of [bottom+.044,top-.044]) trim.push(box(wall,m.frame,u,edge,0,width,.088,.28));
     trim.push(box(wall,m.frame,u,y,0,.057,height,.29));
-    box(wall,m.slab,u,bottom-.041,.023,width+.16,.082,.44);
-    box(wall,m.glass,u,y,-.052,width-.13,height-.12,.022).castShadow = false;
+    skin(wall,m.paving,u,bottom-.045,.039,width+.18,.09,.46,2.24);
+    for (const xx of [a-.042,b+.042]) box(wall,m.slab,xx,y,.148,.105,height,.061);
+    box(wall,m.slab,u,top+.037,.145,width+.18,.105,.079);
+    box(wall,m.frame,u,y+.19,.028,width-.12,.032,.29);
+    box(wall,m.glass,u,y,-.052,width-.13,height-.12,.014).castShadow = false;
+    const curtain = new T.PlaneGeometry(width-.13,height-.10,24,1);
+    const attr = curtain.attributes.position;
+    for (let i=0; i<attr.count; i++) attr.setZ(i,.052*Math.cos(attr.getX(i)*33));
+    curtain.computeVertexNormals();
+    mesh(wall,curtain,m.curtain,u,y,-.182,false);
+    // Fixed side shutters leave the glass visible. Roll-down exterior shade is adjustable.
+    for (const sign of [-1,1]) {
+      const shutter = group(wall,u+sign*(width/2+.226),y,.177);
+      shutter.rotation.y=sign*.10;
+      box(shutter,m.frame,0,0,0,.35,height+.055,.031);
+      for (let j=0;j<12;j++) {
+        box(shutter,m.slats,0,(j/11-.5)*height*.87,.021,.294,.018,.021).rotation.x=.36;
+      }
+      for (const pad of [-.161,.161]) box(shutter,m.shade,pad,0,.027,.026,height+.055,.021);
+    }
     const pane = box(wall,m.outerPane,u,y,.070,width-.11,height-.10,.024);
     pane.castShadow = false;
     const blind = group(wall,u,top+.10,.23);
@@ -51,6 +70,7 @@ function facade(to, m, x, z, yaw, length, openings) {
     windows.push({ trim, pane, blind, height });
   }
   solid(last,length/2,0,h);
+  pilaster(last,length/2);
   return windows;
 }
 
@@ -59,21 +79,33 @@ function gable(to, m, x) {
   mesh(to,new T.ExtrudeGeometry(outline,{depth:.30,bevelEnabled:false}),m.plaster,x-.15,h,0).rotation.y = Math.PI/2;
 }
 
-function roof(to, m, x, width) {
-  const run = d/2+.28, pitch = Math.atan2(rise,run), length = Math.hypot(rise,run);
+function roof(to, m, x, width, complete = false) {
+  const run = d/2+.34, pitch = Math.atan2(rise,run), length = Math.hypot(rise,run);
   const top = group(to,x,h+rise,0);
   for (const sign of [-1,1]) {
     const slope = group(top);
     slope.rotation.x = sign*pitch;
     const z = sign*length/2;
-    box(slope,m.roof,0,-.18,z,width-.10,.26,length-.06);
-    box(slope,m.section,0,-.33,z,width-.12,.06,length-.12);
-    box(slope,m.tile,0,-.012,z,width,.13,length);
-    const n = Math.floor(width/.32);
-    for (let i=0;i<n;i++) box(slope,m.ridge,((i+.5)/n-.5)*width,.061,z,.115,.074,length);
-    for (let i=1;i<6;i++) box(slope,m.tile,0,.046,(i/6)*sign*length,width,.034,.024);
+    box(slope,m.roof,0,-.14,z,width-.13,.22,length-.15);
+    box(slope,m.section,0,-.27,z,width-.08,.08,length-.17);
+    surface(slope,m.roofTile,0,.015,z,width,length,4,[Math.ceil(width*18),78]);
+    box(slope,m.clay,0,-.025,sign*(length-.063),width,.068,.122);
+    for (const end of [-1,1]) round(slope,m.clay,end*(width/2-.038),.041,z,.075,length).rotation.x=Math.PI/2;
+    if (complete) {
+      const gutter = round(slope,m.frame,0,-.131,sign*(length+.047),.079,width+.047);
+      gutter.rotation.z=Math.PI/2;
+      for (const end of [-1,1]) box(slope,m.frame,end*(width*.46),-.071,sign*(length-.035),.045,.16,.17);
+    }
   }
-  round(top,m.ridge,0,.047,0,.095,width).rotation.z = Math.PI/2;
+  const n=Math.ceil(width/.34);
+  for (let i=0; i<n; i++) {
+    round(top,m.clay,((i+.5)/n-.5)*width,.071,0,.118,width/n+.012).rotation.z=Math.PI/2;
+  }
+  const pole = group(to,x-width*.24,h+rise-.43,-1.36);
+  skin(pole,m.brick,0,.34,0,.59,.85,.53,1.39);
+  box(pole,m.slab,0,.72,0,.69,.09,.66);
+  for (const dx of [-.235,.235]) box(pole,m.brick,dx,.83,0,.114,.18,.41);
+  box(pole,m.clay,0,.96,0,.72,.10,.66);
 }
 
 function cutEdge(to, m, x, z, yaw, length) {
@@ -88,7 +120,7 @@ function cutEdge(to, m, x, z, yaw, length) {
   return { edge, lining };
 }
 
-function furnish(room, m) {
+function furnish(room, m, models) {
   const cloth = mat(0x7b8a78), linen = mat(0xece3cd), blanket = mat(0xa67e69);
   box(room,mat(0xb9a17e),-2.17,.024,1.10,3.48,.034,2.62);
   const sofa = group(room,-2.42,0,.24);
@@ -96,8 +128,31 @@ function furnish(room, m) {
   box(sofa,cloth,0,.56,-.37,2.57,.47,.23);
   for (const x of [-1.16,1.16]) box(sofa,cloth,x,.48,.033,.26,.42,.82);
   for (const x of [-.65,0,.65]) box(sofa,linen,x,.56,.106,.61,.10,.61);
+  models.load(media('sofa/sofa_02.gltf'),({scene}) => {
+    scene.scale.setScalar(1.37);
+    const bounds=new T.Box3().setFromObject(scene), center=bounds.getCenter(new T.Vector3());
+    scene.position.set(-center.x,-bounds.min.y,-center.z);
+    scene.traverse((object) => { if (object.isMesh) object.castShadow=object.receiveShadow=true; });
+    const scanned = group(room,-2.42,0,.24);
+    scanned.add(scene);
+    sofa.visible=false;
+  },undefined,() => {});
   round(room,m.wood,-2.38,.37,1.63,.46,.080);
   round(room,m.section,-2.38,.17,1.63,.15,.34);
+  box(room,mat(0x654f34),-2.38,.424,1.59,.28,.022,.18).rotation.y=.23;
+  round(room,mat(0xe0c3a5),-2.04,.448,1.65,.038,.073);
+  const console = group(room,-3.85,0,-2.40);
+  box(console,m.wood,0,.43,0,1.55,.72,.47);
+  for (const x of [-.55,0,.55]) box(console,m.seal,x,.49,.247,.12,.023,.019);
+  round(console,m.slab,-.51,.846,-.015,.113,.14,.154);
+  round(console,m.seal,.43,.885,-.015,.10,.025);
+  round(console,m.seal,.43,1.05,-.015,.022,.35);
+  round(console,mat(0xd0b396),.43,1.28,-.015,.177,.22,.102);
+  const art = group(room,-2.23,1.83,-d/2+.159);
+  box(art,m.wood,0,0,0,.55,.72,.029);
+  box(art,mat(0xddc8ae),0,0,.02,.493,.66,.007);
+  box(art,mat(0x726f55),-.053,.102,.028,.203,.135,.007).rotation.z=.27;
+  box(art,mat(0xa76947),.053,-.115,.027,.312,.121,.007).rotation.z=-.25;
   // Low sections preserve the view of the room and its back-wall equipment.
   box(room,m.plaster,.14,.36,-1.63,.15,.72,3.73);
   box(room,m.wood,-1.21,.23,-2.61,1.43,.46,1.96);
@@ -109,9 +164,8 @@ function furnish(room, m) {
   box(room,m.slab,3.82,.927,-.19,.47,.015,.57);
 }
 
-export function buildHouse(scene) {
-  const plot = group(scene), whole = group(plot), cut = group(plot);
-  const m = finishes(), rear = group(plot);
+export function buildHouse(scene, m, models) {
+  const plot = group(scene), whole = group(plot), cut = group(plot), rear = group(plot);
   const windows = [
     ...facade(rear,m,0,-d/2,Math.PI,w,[[-3.26,1.55,.82,1.88],[2.45,1.82,.85,1.94]]),
     ...facade(rear,m,-w/2,0,-Math.PI/2,d,[[-.38,1.76,.95,2.07]]),
@@ -121,7 +175,13 @@ export function buildHouse(scene) {
   gable(rear,m,-w/2); gable(whole,m,w/2);
   const roofSample = group(cut);
   roof(roofSample,m,ROOF_SLICE.x,ROOF_SLICE.width);
-  roof(whole,m,0,w+.56);
+  roof(whole,m,0,w+.67,true);
+  for (const x of [-w/2+.20,w/2-.20]) {
+    for (const sign of [-1,1]) {
+      round(whole,m.frame,x,1.14,sign*(d/2+.187),.038,2.54);
+      for (const y of [.35,1.19,2.04]) round(whole,m.seal,x,y,sign*(d/2+.187),.047,.034);
+    }
+  }
   const front = cutEdge(cut,m,0,d/2,0,w+.32);
   const side = cutEdge(cut,m,w/2,0,Math.PI/2,d-.34);
   const wallSample = group(side.edge,1.45,.42,0);
@@ -131,14 +191,14 @@ export function buildHouse(scene) {
   const ceiling = group(cut,ROOF_SLICE.x+.39,h+.22,.21);
   box(ceiling,m.insulation,0,.07,0,ROOF_SLICE.width+.17,.236,d-.06);
   box(ceiling,m.slab,0,-.094,0,ROOF_SLICE.width+.23,.086,d+.01);
-  box(plot,m.floor,0,-.068,0,w+.05,.136,d+.05);
+  skin(plot,m.floor,0,-.068,0,w+.05,.136,d+.05,1.70);
   const base = group(plot);
   const coreY = -.456, coreHeight = .197, insulationHeight = .109;
-  box(base,m.slab,0,-.246,0,w+.31,.225,d+.31);
+  skin(base,m.stone,0,-.246,0,w+.31,.225,d+.31,1.5);
   const floorCore = box(base,m.floorCore,0,coreY,0,w+.31,coreHeight,d+.31);
   const floorInsulation = box(base,m.insulation,0,coreY+(coreHeight-insulationHeight)/2,0,w+.31,insulationHeight,d+.31);
   box(base,m.section,0,-.607,0,w+.43,.12,d+.43);
-  furnish(cut,m);
+  furnish(cut,m,models);
 
   const layerAnchors = {
     roof: group(roofSample,ROOF_SLICE.x,h+rise+.30,0),
@@ -152,7 +212,8 @@ export function buildHouse(scene) {
     layers = view === 'layers';
     cut.visible = view !== 'whole';
     whole.visible = !cut.visible;
-    roofSample.position.y = layers ? LAYER_RISE : 0;
+    roofSample.visible = layers;
+    roofSample.position.y = LAYER_RISE;
     front.edge.position.z = d/2 + (layers ? LAYER_GAP : 0);
     side.edge.position.x = w/2 + (layers ? LAYER_GAP : 0);
     base.position.y = layers ? -.52 : 0;
@@ -185,7 +246,7 @@ export function buildHouse(scene) {
 export function flowAnchor(key, view) {
   const layers = view === 'layers';
   return {
-    roof: [view === 'whole' ? -w*.16 : ROOF_SLICE.x, h+rise+(layers ? LAYER_RISE : 0),0],
+    roof: [view === 'whole' ? -w*.16 : ROOF_SLICE.x, view === 'cut' ? h : h+rise+(layers ? LAYER_RISE : 0),0],
     walls: [w/2+(layers ? LAYER_GAP : 0),view === 'whole' ? 1.1 : .34, -d*.22],
     win: [3.2,1.42,view === 'whole' ? d/2 : -d/2],
     floor: [1.37,layers ? -.72 : -.31,d/2],

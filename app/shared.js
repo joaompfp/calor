@@ -1,7 +1,7 @@
 // Estado, formato e endereco partilhados pelas tres paginas.
 // A calculadora, o metodo e o investimento leem a mesma query string.
 
-import { COOL_SOURCES, DEFAULTS, SOURCE_DEFS } from './model.js?v=e831f27531';
+import { COOL_SOURCES, DEFAULTS, SOURCE_DEFS } from './model.js?v=2f0b58436a';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -16,6 +16,12 @@ export const autoDec = (v) => {
   if (Number.isInteger(a)) return 0;
   if (Math.abs(a * 10 - Math.round(a * 10)) < 1e-9) return 1;
   return 2;
+};
+
+export const DEVICE_NAMES = {
+  el: 'Radiador eléctrico', hp: 'Bomba de calor', wood: 'Recuperador de lenha', pellet: 'Salamandra a pellets',
+  gas: 'Caldeira a gás', but: 'Aquecedor a butano', fire: 'Lareira aberta',
+  ac: 'Ar condicionado split', old: 'Ar condicionado de janela',
 };
 
 export const WORDS = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];

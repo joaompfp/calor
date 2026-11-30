@@ -1,13 +1,19 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=e831f27531';
+import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
+import { DEVICE_NAMES } from './shared.js?v=2f0b58436a';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=2f0b58436a';
 
 function finishes() {
   return {
-    enamel: mat(0xe1e7db), blue: mat(0x2a6268), ink: mat(0x13292b), grille: mat(0x779894),
-    light: mat(0xb8d7bd), steel: mat(0x627674,{metalness:.38}), lime: mat(0xbab19d),
+    enamel: mat(0xe8e7e1,{roughness:.36}), blue: mat(0xc6c5b9,{roughness:.32}), ink: mat(0x202221), grille: mat(0x626664,{roughness:.66}),
+    light: mat(0xd0e9d8,{emissive:0x7bbd92,emissiveIntensity:.45}), steel: mat(0x627674,{metalness:.38}), lime: mat(0xbab19d),
     coal: mat(0x2a2722), wood: mat(0x6a4836), ochre: mat(0xe68b34,{emissive:0x7b340e,emissiveIntensity:.36}),
     flame: mat(0xffca70,{emissive:0xad4219,emissiveIntensity:.48}), red: mat(0xb85a42),
   };
+}
+
+function shell(to,m,x,y,z,w,h,d,r=.033) {
+  return mesh(to,new RoundedBoxGeometry(w,h,d,2,r),m,x,y,z);
 }
 
 function disk(parent, m, x,y,z, r,depth) {
@@ -19,11 +25,11 @@ function disk(parent, m, x,y,z, r,depth) {
 function radiator(to, m) {
   for (let j=0;j<8;j++) {
     const x = (j-3.5)*.133;
-    box(to,m.blue,x,.42,0,.089,.65,.28);
-    box(to,m.enamel,x,.43,.136,.064,.54,.037);
+    shell(to,m.enamel,x,.42,0,.095,.65,.28,.029);
+    shell(to,m.blue,x,.43,.146,.063,.54,.019,.009);
   }
   for (const y of [.24,.61]) box(to,m.blue,0,y,0,1.05,.075,.18);
-  box(to,m.blue,.556,.42,.025,.106,.61,.29);
+  shell(to,m.enamel,.556,.42,.025,.146,.65,.31,.030);
   disk(to,m.ink,.556,.59,.184,.042,.032);
   disk(to,m.red,.556,.46,.177,.024,.017);
   for (const x of [-.38,.43]) {
@@ -32,31 +38,42 @@ function radiator(to, m) {
   }
 }
 
-function split(to, m, modern) {
-  box(to,m.blue,0,.191,0,1.30,.34,.33);
-  box(to,m.enamel,0,.221,.123,1.27,.26,.115);
-  box(to,m.ink,0,.074,.148,1.13,.106,.06);
-  for (const y of [.058,.100]) box(to,m.grille,0,y,.18,1.09,.019,.025).rotation.x = -.21;
-  box(to,modern ? m.light : m.blue,.486,.237,.186,.125,.048,.014);
+function split(to,m,modern) {
+  shell(to,m.blue,0,.19,0,1.29,.33,.318,.046);
+  shell(to,m.enamel,0,.216,.107,1.288,.265,.199,.054);
+  box(to,m.ink,0,.075,.159,1.17,.073,.100).rotation.x=-.12;
+  for (let i=0;i<17;i++) box(to,m.grille,(i-8)*.066,.075,.20,.007,.060,.028).rotation.y=.18;
+  for (const y of [.063,.088]) shell(to,m.blue,0,y,.214,1.14,.014,.032,.006).rotation.x=-.28;
+  if (modern) {
+    box(to,m.grille,.443,.236,.209,.091,.039,.008);
+    for (const x of [.42,.45,.472]) box(to,m.light,x,.236,.217,.009,.012,.005);
+  } else box(to,m.light,.478,.232,.211,.024,.009,.006);
 }
 
 function condenser(to,m) {
-  box(to,m.enamel,0,.465,0,1.08,.77,.46);
-  box(to,m.blue,0,.465,.233,1.02,.71,.07);
-  disk(to,m.ink,-.108,.471,.278,.302,.038);
-  for (let j=0;j<5;j++) {
-    const blade = group(to,-.108,.471,.304);
-    blade.rotation.z = 2*Math.PI*j/5;
-    box(blade,m.grille,0,.143,0,.104,.224,.020).rotation.z = .36;
+  shell(to,m.enamel,0,.465,0,1.105,.775,.464,.027);
+  shell(to,m.blue,0,.465,.227,1.056,.727,.056,.028);
+  disk(to,m.ink,-.103,.471,.259,.302,.032);
+  for (let j=0;j<6;j++) {
+    const blade=group(to,-.103,.471,.278);
+    blade.rotation.z=2*Math.PI*j/6;
+    shell(blade,m.grille,0,.142,0,.100,.23,.023,.009).rotation.z=.37;
   }
-  disk(to,m.enamel,-.108,.471,.325,.065,.026);
-  for (const y of [.284,.42,.55,.67]) box(to,m.grille,.385,y,.282,.11,.023,.022);
-  for (const x of [-.38,.38]) box(to,m.ink,x,.047,0,.096,.092,.53);
+  disk(to,m.steel,-.103,.471,.299,.069,.022);
+  for (const r of [.091,.119,.147,.175,.203,.231,.259,.288,.304]) {
+    mesh(to,new T.TorusGeometry(r,.0038,6,42),m.enamel,-.103,.471,.309);
+  }
+  for (let j=0;j<6;j++) {
+    const bar=box(to,m.enamel,-.103,.471,.316,.008,.601,.008);
+    bar.rotation.z=j*Math.PI/6;
+  }
+  for (let j=0;j<12;j++) box(to,m.grille,.384,.259+j*.035,.264,.116,.009,.013);
+  for (const x of [-.405,.411]) shell(to,m.ink,x,.041,0,.085,.083,.56,.012);
 }
 
 function windowUnit(to,m) {
-  box(to,m.enamel,0,.34,-.10,.96,.65,.82);
-  box(to,m.blue,0,.347,.327,.97,.62,.103);
+  shell(to,m.enamel,0,.34,-.10,.96,.65,.82,.038);
+  shell(to,m.blue,0,.347,.327,.97,.62,.103,.024);
   box(to,m.ink,-.08,.459,.387,.66,.226,.022);
   for (let j=0;j<5;j++) box(to,m.grille,-.08,.374+j*.044,.402,.623,.017,.02);
   for (let j=0;j<7;j++) box(to,m.enamel,-.353+j*.09,.194,.397,.014,.101,.024);
@@ -64,8 +81,8 @@ function windowUnit(to,m) {
 }
 
 function boiler(to,m) {
-  box(to,m.blue,0,.556,0,.76,1.07,.39);
-  box(to,m.enamel,0,.58,.169,.71,.97,.125);
+  shell(to,m.blue,0,.556,0,.76,1.07,.39,.038);
+  shell(to,m.enamel,0,.58,.169,.71,.97,.125,.028);
   box(to,m.ink,0,.303,.24,.39,.135,.030);
   box(to,m.light,-.042,.32,.259,.148,.046,.015);
   disk(to,m.grille,.108,.287,.259,.038,.022);
@@ -94,7 +111,7 @@ function woodInsert(to,m) {
 }
 
 function pelletStove(to,m) {
-  box(to,m.red,0,.61,0,.65,1.08,.59);
+  shell(to,m.red,0,.61,0,.65,1.08,.59,.05);
   box(to,m.coal,0,.60,.286,.53,1.02,.075);
   box(to,m.ink,0,.62,.33,.39,.40,.022);
   for (const x of [-.090,.091]) mesh(to,new T.ConeGeometry(.057,.27,9),m.ochre,x,.579,.35);
@@ -104,7 +121,7 @@ function pelletStove(to,m) {
 }
 
 function butane(to,m) {
-  box(to,m.blue,-.25,.501,0,.66,.89,.37);
+  shell(to,m.blue,-.25,.501,0,.66,.89,.37,.036);
   box(to,m.ochre,-.25,.501,.19,.54,.56,.027);
   for (let j=0;j<7;j++) box(to,m.ink,-.25,.24+.085*j,.217,.562,.019,.031);
   for (const x of [-.46,-.065]) box(to,m.ink,x,.056,0,.084,.103,.33);
@@ -127,27 +144,27 @@ function hearth(to,m) {
 export function buildEquipment(plot, inspection, { w, d, h }) {
   const m = finishes();
   const room = group(plot), bench = group(inspection);
-  const front = [.76,0,1.25], rear = [1.53,0,-d/2+.52];
+  const front = [.93,0,1.53], rear = [1.53,0,-d/2+.52];
   const mounted = [1.32,h-.59,-d/2+.40];
   const outdoor = [w/2+.61,-.09,1.37];
   const oldPosition = [w/2-.10,1.46,-1.47];
   const splitParts = (modern) => [
-    [(part) => split(part,m,modern), mounted, [-.53,.85,0], 0],
-    [(part) => condenser(part,m), outdoor, [.78,.05,.22], .36],
+    [(part) => split(part,m,modern), mounted, [-.73,.83,0], 0],
+    [(part) => condenser(part,m), outdoor, [.72,.02,.16], .30],
   ];
   const catalog = {
-    el: ['Radiador eléctrico', [[(p) => radiator(p,m),front]]],
-    gas: ['Caldeira a gás', [[(p) => boiler(p,m),[2.04,1.02,-d/2+.30]]]],
-    wood: ['Recuperador de lenha', [[(p) => woodInsert(p,m),rear]]],
-    pellet: ['Salamandra a pellets', [[(p) => pelletStove(p,m),front]]],
-    but: ['Aquecedor a butano', [[(p) => butane(p,m),front]]],
-    fire: ['Lareira aberta', [[(p) => hearth(p,m),rear]]],
-    hp: ['Bomba de calor', splitParts(true)],
-    ac: ['Ar condicionado split', splitParts(false)],
-    old: ['Ar condicionado de janela', [[(p) => windowUnit(p,m),oldPosition,[0,0,0],Math.PI/2]]],
+    el: [[(p) => radiator(p,m),front]],
+    gas: [[(p) => boiler(p,m),[2.04,1.02,-d/2+.30]]],
+    wood: [[(p) => woodInsert(p,m),rear]],
+    pellet: [[(p) => pelletStove(p,m),front]],
+    but: [[(p) => butane(p,m),front]],
+    fire: [[(p) => hearth(p,m),rear]],
+    hp: splitParts(true),
+    ac: splitParts(false),
+    old: [[(p) => windowUnit(p,m),oldPosition,[0,0,0],Math.PI/2]],
   };
   const views = {};
-  for (const [id, [name, parts]] of Object.entries(catalog)) {
+  for (const [id, parts] of Object.entries(catalog)) {
     const installed = group(room), close = group(bench);
     const anchors = {};
     for (const [index, [build, place, sample = [0,0,0], yaw = 0]] of parts.entries()) {
@@ -164,7 +181,7 @@ export function buildEquipment(plot, inspection, { w, d, h }) {
       close.add(copy);
     }
     installed.visible = close.visible = false;
-    views[id] = { name, anchors, installed, close };
+    views[id] = { name: DEVICE_NAMES[id], anchors, installed, close };
   }
   let active;
   function select(id) {
