@@ -4,15 +4,15 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
-A cena 3D preenche o ecrã. A vista Exterior mostra uma moradia com materiais fotográficos e céu HDR. Interior mostra a posição do aparelho; Aparelho aproxima a câmara e Camadas compara o isolamento de referência com o escolhido. A caixa Ajustar casa reúne a temperatura, a área, o horário, o isolamento e o equipamento. Os resultados vêm do mesmo cálculo e o cenário mantém-se no endereço. Sem WebGL2, continua disponível o corte 2D.
+A cena 3D abre no interior de um apartamento T3: três quartos com janela, sala com varanda, cozinha separada, casa de banho e entrada pelo patamar. A vista Exterior mostra a fracção no prédio. Aparelho aproxima a câmara e Camadas compara o isolamento com a referência. Em Ajustar casa pode escolher apartamento ou moradia. O tipo de casa e os demais valores seguem no endereço. Sem WebGL2, o corte 2D representa o tipo escolhido.
 
 ## O que a página responde
 
-A casa de partida é um T3 de 80 m² úteis num piso, construção anterior a 1990, 2,5 ocupantes, sem isolamento, com vidro simples. É o escalão de área mais frequente do parque (80-99 m², 19,6% dos alojamentos, INE Censos 2021) e o tipo de construção da maioria dos edifícios.
+O cenário de partida é um apartamento T3 de 80 m² úteis em piso intermédio, sem isolamento e com vidro simples, com 2,5 ocupantes. O Eurostat (EU-SILC 2024, `ilc_lvho01`) regista 49% das pessoas em apartamentos em Portugal. Os Censos 2021 colocam 51,9% dos alojamentos familiares clássicos entre 60 e 119 m². A planta T3 é ilustrativa e mantém a sua geometria de referência quando se muda a área do cálculo.
 
-Com 20 °C dentro e 12,3 °C na rua (normal de referência do IPMA, 1991-2020), o modelo dá 3,62 kW de perda líquida, 86,9 kWh por dia, 19,9 MWh por época e 248 kWh/m². A radiador eléctrico são 18,29 € por dia e 549 € por mês; com bomba de calor, 5,23 € por dia.
+Com 20 °C dentro e 12,3 °C na rua (referência IPMA, 1991-2020), o apartamento pede 1,21 kW após os ganhos internos, 29,2 kWh por dia e 6,7 MWh por época. O custo mensal estimado é de 184 € com radiador eléctrico ou 53 € com bomba de calor.
 
-No Verão o sinal inverte: com 26 °C dentro e 28,8 °C na rua, o modelo calcula a carga de arrefecimento, com o sol pelas janelas e pela cobertura e o chão a aliviar.
+O apartamento tem duas fachadas exteriores. As lajes e paredes partilhadas são tratadas como estando entre espaços à mesma temperatura. A moradia inclui quatro fachadas, cobertura e pavimento sobre o solo. No Verão, a radiação pelos vidros conta em ambos os cenários; os ganhos da cobertura e a troca pelo pavimento só entram na moradia.
 
 ## Como se reproduz
 
@@ -22,6 +22,7 @@ Tudo o que aparece na página sai de `calc.py`. A versão que corre no browser �
 python3 calc.py                  # imprime o caso base e as variantes
 python3 calc.py --fixture        # reescreve app/expected.json
 node app/test_model.mjs          # paridade Python/JS
+node app/test_apartment.mjs      # planta, portas e vãos
 ```
 
 Para abrir a app local, servir `app/` no caminho `/calor/`:
@@ -30,7 +31,7 @@ Para abrir a app local, servir `app/` no caminho `/calor/`:
 site=$(mktemp -d) && ln -s "$PWD/app" "$site/calor" && python3 -m http.server --bind 127.0.0.1 --directory "$site" 8791
 ```
 
-A calculadora abre em http://127.0.0.1:8791/calor/. O teste `python3 tools/check_house.py` usa um servidor temporário próprio. Requer Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
+A calculadora abre em http://127.0.0.1:8791/calor/. Os testes `python3 tools/check_house.py` e `python3 tools/check_app.py` usam um servidor temporário próprio. Requer Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
 
 A cena é servida pelo próprio site, com Three.js 0.183.2 e meshoptimizer 1.2.0 (MIT). Os materiais, o céu HDR e os modelos CC0 estão em [`app/media/casa/`](app/media/casa/README.md), com os créditos dos autores.
 
@@ -57,7 +58,10 @@ app/test_model.mjs    teste de paridade
 gen_metodo.py         gera app/metodo/index.html (equações em KaTeX)
 tools/gen_house.py    desenha o corte da casa em SVG
 tools/version_assets.py  mete hash do conteúdo nos URLs de CSS e JS
-app/house-view.js     controlos da maquete e ligação ao cenário
+app/apartment-plan.js      medidas, divisões, portas, vãos e varanda do T3
+app/apartment-interior.js  paredes em corte, pavimentos e mobiliário
+app/apartment-building.js  fachada, caixa de escadas, patamar e rua
+app/house-view.js     controlos da cena e ligação ao cenário
 app/house-render.js   perspectiva, iluminação e composição do viewport
 app/house-materials.js texturas e materiais a partir das digitalizações CC0
 app/house-site.js     terreno, pátio e árvores
@@ -77,12 +81,12 @@ Ficam também os dois painéis impressos que antecederam a app, `placa10.png` e 
 
 Quatro camadas, por ordem de entrada no cálculo:
 
-1. Perdas em regime estacionário: condução pela envolvente (telhado, paredes, chão, vãos), pontes térmicas a 10% da transmissão e ar de renovação a 0,7 renovação por hora.
+1. Perdas em regime estacionário: condução pelas áreas expostas da envolvente, pontes térmicas a 10% da transmissão e ar de renovação a 0,7 renovação por hora.
 2. Ganhos internos dos ocupantes e dos aparelhos, com factor de utilização da ISO 13790.
 3. Inércia: capacidade térmica da construção, constante de tempo e curva de arrefecimento com o aquecimento desligado.
 4. Aquecimento intermitente: horas por dia com o sistema ligado, com o arrefecimento exponencial nas horas em que está desligado.
 
-Arrefecimento: condução e ventilação somam em vez de subtrair, o sol entra pelas janelas com factor solar 0,85 e pela cobertura como excesso sol-ar de 8 K, e a bomba de calor trabalha como máquina reversível com EER 3,5.
+Arrefecimento: ao calor que atravessa a envolvente e entra com a renovação de ar somam-se os ganhos internos e solares. A bomba de calor reversível usa EER 3,5 neste cenário.
 
 ## Fontes
 

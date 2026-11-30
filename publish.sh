@@ -8,6 +8,7 @@ python3 tools/gen_house.py >/dev/null
 python3 gen_metodo.py
 python3 tools/version_assets.py
 node app/test_model.mjs
+node app/test_apartment.mjs
 
 # Pasta do site Hugo onde a calculadora e publicada. Muda com SITE=... se for outra.
 SITE="${SITE:-$HOME/docker/stacks/web/hugo-site}"

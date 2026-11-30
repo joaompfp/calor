@@ -9,6 +9,12 @@
 .model-canvas canvas:active { cursor: grabbing; }
 .lab #house { position: absolute; display: block; inset: 22% 5% 20%; width: 90%; height: 58%; }
 .model-badges { position: absolute; inset: 0; pointer-events: none; }
+.model-room { position: absolute; transform: translate(-50%,-50%); padding: 3px 6px; border: 1px solid #fffc; border-radius: 4px; background: #fcfaf0ed; color: #25372e; font: 700 clamp(9px,1vw,13px)/1.25 var(--sans); white-space: nowrap; box-shadow: 0 1px 3px #211e1a30; }
+.dwelling-control { display: grid; gap: 4px; margin-bottom: 8px; }
+.dwelling-control label { font-size: 14px; font-weight: 700; }
+.dwelling-control select { width: 100%; min-height: 38px; border: 1px solid var(--hud-border); border-radius: 7px; padding: 4px 8px; background: #fffdf5; color: var(--hud-ink); font: 600 14px/1.25 var(--sans); }
+.dwelling-control p { margin: 0; color: #475b51; font-size: 12px; }
+.dwelling-control select:focus-visible { outline: 2px solid #2c5748; outline-offset: 2px; }
 .lab .fallback-caption { position: absolute; bottom: 132px; left: var(--screen-edge); max-width: 40ch; padding: 8px 12px; background: var(--hud); }
 #houseFigure:not([data-view="2d"]) .fallback-caption { display: none; }
 .stage-header { position: absolute; z-index: 2; inset: 0 0 auto; padding: calc(19px + env(safe-area-inset-top)) var(--screen-edge) 0; pointer-events: none; }
@@ -167,6 +173,11 @@
   .model-notes, .lab[data-settings=open] .model-notes { left: 12px; right: auto; bottom: calc(199px + env(safe-area-inset-bottom)); width: min(290px,calc(100vw - 24px)); }
   [data-view=layers] .model-notes { width: min(273px,calc(100vw - 24px)); }
   .model-equipment { padding: 7px 10px 3px; }
+  [data-dwelling=flat][data-view=cut] .model-equipment { display: flex; align-items: center; gap: 7px; padding: 2px 8px; }
+  [data-dwelling=flat][data-view=cut] .model-equipment :is(.model-device-key, #modelCycle), [data-dwelling=flat][data-view=cut] #modelDevicePins { display: none; }
+  [data-dwelling=flat][data-view=cut] .model-notes { width: auto; max-width: calc(100vw - 24px); }
+  [data-dwelling=flat][data-view=cut] #modelDevice { font-size: 12px; }
+  [data-dwelling=flat][data-view=cut] #modelEdit { font-size: 12px; }
   .model-layers dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .lab[data-settings=open] .model-notes { z-index: 0; }
   .lab-results { padding: 28px 14px 80px; }

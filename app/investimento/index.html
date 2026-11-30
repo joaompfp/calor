@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/calor/style.css?v=2f0b58436a">
+<link rel="stylesheet" href="/calor/style.css?v=21bb07ae4e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -49,10 +49,10 @@
 
     <section id="invCool" hidden>
       <h2><span>01</span> Obras de Verão</h2>
-      <p>No Verão a ordem muda. O que manda é o sol que entra pelos vidros e o telhado ao sol; as paredes contam pouco, porque a diferença de temperatura com a rua é de dois ou três graus. Três obras, aplicadas uma a seguir à outra, com o mesmo método de custo por MWh poupado.</p>
+      <p>As poupanças são calculadas por ordem, sobre o cenário já melhorado pela obra anterior.</p>
       <div class="tblwrap"><table class="tbl"><tr><th>Obra</th><th class="r">Custo</th><th class="r">kWh poupados</th><th class="r">€/MWh</th><th class="r">Anos a pagar</th></tr><tbody id="coolRows"></tbody></table></div>
       <p id="coolLead"></p>
-      <p class="small">Os preços são de mercado em 2026: 70 €/m² de toldo ou estore exterior, 44 €/m² de telhado isolado, 450 €/m² de vão substituído. A vida útil é de 10, 25 e 30 anos.</p>
+      <p class="small" id="coolPriceSource"></p>
     </section>
 
     <section id="invSec1">
@@ -85,7 +85,7 @@
       <p class="small" id="priceSource"></p>
 
       <div class="hpblock">
-        <p class="hpk">A sexta medida, a bomba de calor</p>
+        <p class="hpk">Bomba de calor</p>
         <p id="hpBlockText"></p>
         <div class="hpfigs" id="hpBlockFigs"></div>
       </div>
@@ -121,7 +121,7 @@
         <li><b>Só Inverno.</b> O isolamento também trava o calor no Verão. Essa parte do conforto não está contada em euros.</li>
         <li><b>Sem o custo da obra.</b> Não entram andaimes partilhados com outras reparações, interrupção da casa nem valorização do imóvel.</li>
         <li><b>A ventilação não se paga pela energia.</b> Depois de fechar as frinchas, a VMC é o que mantém o ar são; <span data-v="vmcSave">a poupança de energia</span> é um efeito secundário.</li>
-        <li><b>Os números são desta casa.</b> Num apartamento de piso intermédio, sem telhado nem chão expostos, o telhado e o pavimento saem da lista e as contas mudam.</li>
+        <li><b>Obras no prédio.</b> O isolamento exterior da fachada e alterações visíveis nos vãos podem depender do condomínio.</li>
       </ul>
     </section>
 
@@ -146,6 +146,6 @@
 </main>
 
 <noscript><p class="noscript">Esta página calcula no browser. Precisa de JavaScript.</p></noscript>
-<script type="module" src="/calor/invest.js?v=2f0b58436a"></script>
+<script type="module" src="/calor/invest.js?v=21bb07ae4e"></script>
 </body>
 </html>

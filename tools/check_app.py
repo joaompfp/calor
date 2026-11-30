@@ -1,139 +1,74 @@
-"""Verifica as tres paginas num Chromium headless: consola, CSS, valores, KaTeX, overflow.
-
-Correr com o servidor local em 8791:
-  cd ~/.hermes/cache/scratch/serve && python3 -m http.server 8791
-  python3 tools/check_app.py
-"""
+"""Check calculator, equations and investment against the same selected home."""
 import os
-from playwright.sync_api import sync_playwright
+from urllib.parse import urlencode
 
-BASE = "http://127.0.0.1:8791"
-OUT = os.environ.get("CHK_OUT", ".")
-CHROME = os.environ.get(
-    "CHROME",
-    os.path.expanduser("~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome"),
+from check_house import (
+    EXPECT, FLAT_MONTH, SUMMER_MONTH, check_layout, expect, navigate, site, sync_playwright, watch,
 )
 
 
-def main():
-    problems = []
-    with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROME)
-        for label, w, h in [("desktop", 1440, 1000), ("tablet", 820, 1000), ("mobile", 390, 844)]:
-            pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
-            pg.on("console", lambda m: problems.append(f"console {m.type}: {m.text}")
-                  if m.type in ("error", "warning") else None)
-            pg.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
-            bad = []
-            pg.on("response", lambda r: bad.append((r.status, r.url))
-                  if r.status >= 400 and "/img/" not in r.url else None)
-            pg.goto(f"{BASE}/calor/", wait_until="networkidle")
-            info = pg.evaluate("""() => ({
-              h1: document.querySelector('h1').textContent.replace(/\\s+/g,' ').trim(),
-              qnet: document.getElementById('qNet').textContent,
-              eday: document.getElementById('eDay').textContent,
-              eseason: document.getElementById('eSeason').textContent,
-              em2: document.getElementById('eM2').textContent,
-              heaters: document.getElementById('heaters').textContent,
-              laundry: document.getElementById('laundry').textContent,
-              km: document.getElementById('km').textContent,
-              csHoje: document.getElementById('csHoje').textContent,
-              csReab: document.getElementById('csReab').textContent,
-              csHp: document.getElementById('csHp').textContent,
-              cap: document.getElementById('houseCap').textContent.replace(/\\s+/g,' ').trim(),
-              prices: [...document.querySelectorAll('#priceList .prow')].map(r => [r.querySelector('.nm b').textContent, r.querySelector('.d').textContent]),
-              types: [...document.querySelectorAll('.trow')].map(r => [r.querySelector('.nm b').textContent, r.querySelector('.sys').textContent, r.querySelector('.d').textContent, r.querySelector('.m').textContent]),
-              docW: document.documentElement.scrollWidth,
-              winW: window.innerWidth,
-              height: document.body.scrollHeight
-            })""")
-            if bad:
-                problems.append(f"{label} index http>=400: {bad}")
-            if info["docW"] > info["winW"] + 1:
-                problems.append(f"{label} index overflow horizontal: {info['docW']} > {info['winW']}")
-            for key, want in (("qnet", "4,42"), ("eday", "106,0"), ("eseason", "24,2"),
-                              ("em2", "242"), ("heaters", "3"), ("laundry", "118")):
-                if info[key] != want:
-                    problems.append(f"{label} index {key}={info[key]!r} esperado {want!r}")
-            if "669" not in info["h1"] or "24 h" not in info["h1"]:
-                problems.append(f"{label} index h1 inesperado: {info['h1']}")
-            print(label, "index", {k: info[k] for k in ("h1", "qnet", "eday", "eseason", "em2", "docW", "winW")})
-            pg.screenshot(path=f"{OUT}/calor_{label}.png")
+def check_scenario(browser, base, width, dwelling, summer):
+    page = browser.new_page(viewport={"width": width,"height": 920},reduced_motion="reduce")
+    errors = watch(page)
+    params = {"tipo": dwelling, "a": 120, "ti": 26 if summer else 17,
+              "to": 28.8 if summer else 12.3, "sys": "ac" if summer else "el"}
+    resp = page.goto(base+"?"+urlencode(params),wait_until="domcontentloaded")
+    assert resp.ok, resp.status
+    house = dwelling == 'house'
+    expect(page.locator('#sceneDwelling')).to_have_text('Moradia' if house else 'Apartamento')
+    expect(page.locator('#sceneIn')).to_have_text(f'{params["ti"]} °C')
+    expect(page.locator('#stageArea')).to_have_text('120 m²')
+    expect(page.locator('#defLede')).to_contain_text(f'{params["ti"]} °C')
+    expect(page.locator('#hyp1')).to_contain_text('120 m²')
+    expect(page.locator('#lossList')).to_contain_text('Paredes')
+    assert ('Telhado' in page.locator('#lossList').text_content()) == house
+    state = page.url
+    check_layout(page)
 
-            if label == "desktop":
-                pg.click('.trow[data-type="t3gas"]')
-                pg.wait_for_timeout(400)
-                after = pg.evaluate("""() => ({
-                  h1: document.getElementById('eurMonth').textContent,
-                  sys: document.getElementById('heroSys').textContent,
-                  url: location.search
-                })""")
-                print("clique T3 gás:", after)
-                if after["h1"] != "287" or after["sys"] != "Gás natural":
-                    problems.append(f"clique na casa-tipo nao aplicou: {after}")
+    navigate(page,state,'Método')
+    expect(page.locator('#methodDiagram')).to_have_attribute('data-dwelling',dwelling)
+    expect(page.locator('#methodDiagram .cut-'+dwelling)).to_be_visible()
+    shared = page.locator('#methodDiagram .cut-'+('flat' if house else 'house'))
+    expect(shared).to_be_hidden()
+    expect(page.locator('#methodDiagram #tIn')).to_have_text(f'{params["ti"]} °C')
+    expect(page.locator('[data-v=area]')).to_have_text('120')
+    expect(page.locator('.eqn:visible .katex')).to_have_count(9 if summer else 18)
+    expect(page.locator('[data-v=uRoof]')).to_have_text('U 2,00 W/m²K' if house else 'Laje partilhada')
+    if summer and not house:
+        expect(page.locator('#note-C4')).to_contain_text('0 W')
+        expect(page.locator('#note-C5')).to_contain_text('0 W')
 
-                pg.goto(f"{BASE}/calor/?h=8", wait_until="networkidle")
-                oito = pg.evaluate("""() => ({
-                  h1: document.querySelector('h1').textContent.replace(/\\s+/g,' ').trim(),
-                  deck: document.getElementById('deck').textContent,
-                  avg: document.getElementById('avgNote').textContent,
-                  shown: !document.getElementById('avgNote').hidden,
-                  month: document.getElementById('eurMonth').textContent,
-                  qlabel: document.getElementById('qLabel').textContent,
-                  qnet: document.getElementById('qNet').textContent,
-                  heaters: document.getElementById('heaters').textContent
-                })""")
-                print("8 h:", oito)
-                if oito["month"] != "462" or "intermitente" not in oito["deck"]:
-                    problems.append(f"cenario 8 h inesperado: {oito}")
-                if not oito["shown"] or "17,7" not in oito["avg"]:
-                    problems.append(f"nota de temperatura ausente: {oito}")
-                if oito["qlabel"] != "Potência média no período" or oito["qnet"] != "9,14" or oito["heaters"] != "5":
-                    problems.append(f"potencia do periodo inesperada: {oito}")
-
-            # metodo
-            bad.clear()
-            pg.goto(f"{BASE}/calor/metodo/", wait_until="networkidle")
-            m = pg.evaluate("""() => ({
-              katex: document.querySelectorAll('.katex').length,
-              eqs: document.querySelectorAll('.eqn').length,
-              h1: document.querySelector('h1').textContent.trim(),
-              docW: document.documentElement.scrollWidth,
-              winW: window.innerWidth,
-              height: document.body.scrollHeight
-            })""")
-            if bad:
-                problems.append(f"{label} metodo http>=400: {bad}")
-            if m["docW"] > m["winW"] + 1:
-                problems.append(f"{label} metodo overflow horizontal: {m['docW']} > {m['winW']}")
-            if m["eqs"] != 18:
-                problems.append(f"{label} metodo equacoes={m['eqs']} esperado 18")
-            print(label, "metodo", m)
-            pg.screenshot(path=f"{OUT}/metodo_{label}.png")
-
-            # investimento
-            bad.clear()
-            pg.goto(f"{BASE}/calor/investimento/", wait_until="networkidle")
-            inv = pg.evaluate("""() => ({
-              h1: document.querySelector('h1').textContent.trim(),
-              rows: document.querySelectorAll('.mrow').length,
-              docW: document.documentElement.scrollWidth,
-              winW: window.innerWidth,
-              height: document.body.scrollHeight
-            })""")
-            if bad:
-                problems.append(f"{label} investimento http>=400: {bad}")
-            if inv["docW"] > inv["winW"] + 1:
-                problems.append(f"{label} investimento overflow horizontal: {inv['docW']} > {inv['winW']}")
-            print(label, "investimento", inv)
-            pg.screenshot(path=f"{OUT}/invest_{label}.png")
-            pg.close()
-        b.close()
-
-    print("\nPROBLEMAS:" if problems else "\nSem problemas de consola, rede ou overflow.")
-    for x in problems:
-        print(" -", x)
+    navigate(page,state,'Investimento')
+    expect(page.locator('#invH1')).to_contain_text(f'{params["ti"]} °C')
+    expect(page.locator('#invDeck')).to_contain_text('Moradia' if house else 'Apartamento')
+    if summer:
+        expect(page.locator('#coolRows tr')).to_have_count(3 if house else 2)
+        assert ('Isolar o telhado' in page.locator('#coolRows').inner_text()) == house
+    else:
+        expect(page.locator('#measRows .mrow')).to_have_count(5 if house else 4)
+        assert ('Isolar o telhado' in page.locator('#measRows').inner_text()) == house
+        expect(page.locator('#pacRows .prow')).to_have_count(6)
+        assert 'NaN' not in page.locator('#pacRows').inner_text()
+    assert not errors, errors
+    page.close()
 
 
-if __name__ == "__main__":
-    main()
+def baseline(browser, base):
+    page=browser.new_page()
+    page.goto(base,wait_until="domcontentloaded")
+    expect(page.locator('#eurMonth')).to_have_text(FLAT_MONTH)
+    expect(page.locator('#eM2')).to_have_text(str(round(EXPECT['base']['eSeasonM2'])))
+    page.locator('#seasonTop [data-season=cool]').click()
+    expect(page.locator('#eurMonth')).to_have_text(SUMMER_MONTH)
+    page.close()
+
+
+if __name__ == '__main__':
+    with site() as base, sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--disable-webgl'])
+        baseline(browser,base)
+        for width, dwelling in ((390,'flat'),(1440,'house')):
+            for summer in (False,True):
+                check_scenario(browser,base,width,dwelling,summer)
+                print(f'{width}px {dwelling} {"Verão" if summer else "Inverno"}: três páginas, mesmo cenário e obras aplicáveis',flush=True)
+        browser.close()

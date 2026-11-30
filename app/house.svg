@@ -1,5 +1,34 @@
 <defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
-<rect x="60" y="470.0" width="780" height="46" fill="url(#soil)" opacity="0.5"/>
+<g class="cut-flat"><rect x="250.0" y="155.0" width="480.0" height="395.0" fill="#e6e2d9" stroke="#1a1a1a" stroke-width="1.5"/>
+<rect x="267.0" y="165.0" width="446.0" height="97.0" fill="#dddcd2" stroke="#c0b9aa" stroke-width="1.1"/>
+<rect x="295.0" y="186.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<rect x="631.0" y="186.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<text x="490" y="218" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" fill="#4c4f47">Apartamento vizinho</text>
+<rect x="267.0" y="435.0" width="446.0" height="97.0" fill="#dddcd2" stroke="#c0b9aa" stroke-width="1.1"/>
+<rect x="295.0" y="456.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<rect x="631.0" y="456.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<text x="490" y="488" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" fill="#4c4f47">Apartamento vizinho</text>
+<rect x="250.0" y="278.0" width="480.0" height="153.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="224.0" y="269.0" width="516.0" height="12.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.7"/>
+<rect x="224.0" y="269.0" width="516.0" height="12.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="224.0" y="430.0" width="516.0" height="12.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.7"/>
+<rect x="224.0" y="430.0" width="516.0" height="12.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="250.0" y="281.0" width="18.0" height="28.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="250.0" y="281.0" width="18.0" height="28.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="250.0" y="377.0" width="18.0" height="53.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="250.0" y="377.0" width="18.0" height="53.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="249.0" y="310.0" width="20.0" height="66.0" fill="#C3DADF" stroke="#1a1a1a" stroke-width="1.3"/>
+<line x1="259.0" y1="312.0" x2="259.0" y2="375.0" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="712.0" y="281.0" width="18.0" height="28.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="712.0" y="281.0" width="18.0" height="28.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="712.0" y="377.0" width="18.0" height="53.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="712.0" y="377.0" width="18.0" height="53.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="711.0" y="310.0" width="20.0" height="66.0" fill="#C3DADF" stroke="#1a1a1a" stroke-width="1.3"/>
+<line x1="721.0" y1="312.0" x2="721.0" y2="375.0" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="445.0" y="402.0" width="93.0" height="26.0" fill="#D8C6A2" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="449.0" y="387.0" width="86.0" height="17.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="444.0" y="382.0" width="11.0" height="46.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2"/></g>
+<g class="cut-house"><rect x="60" y="470.0" width="780" height="46" fill="url(#soil)" opacity="0.5"/>
 <line x1="60.0" y1="470.0" x2="840.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.6"/>
 <rect x="250.0" y="470.0" width="480.0" height="14.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="2.2"/>
 <rect x="250.0" y="470.0" width="480.0" height="14.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
@@ -42,7 +71,7 @@
 <rect x="500.0" y="424.0" width="74.0" height="6.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.8"/>
 <rect x="508.0" y="430.0" width="5.0" height="40.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.4"/>
 <rect x="561.0" y="430.0" width="5.0" height="40.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.4"/>
-<rect x="420.0" y="448.0" width="120.0" height="4.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2" opacity="0.5"/>
+<rect x="420.0" y="448.0" width="120.0" height="4.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2" opacity="0.5"/></g>
 <text id="tIn" x="330" y="362" font-family="Inter, sans-serif" font-size="27" font-weight="700" fill="#b3312d">20 °C</text>
 <text x="330" y="383" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#5A5550">ar interior</text>
 <text id="tOut" x="96" y="250" font-family="Inter, sans-serif" font-size="17" font-weight="700" fill="#1a1a1a">12,3 °C na rua</text>

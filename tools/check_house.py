@@ -1,4 +1,5 @@
 """Browser acceptance of the fullscreen calculator. See README for setup."""
+import json
 import os
 from contextlib import contextmanager
 from functools import partial
@@ -12,6 +13,9 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = os.environ.get("CHK_OUT")
+EXPECT = json.loads((ROOT / "app/expected.json").read_text(encoding="utf-8"))
+FLAT_MONTH = str(round(EXPECT["base"]["el"]*30))
+SUMMER_MONTH = str(round(EXPECT["cool"]["ac"]*30))
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -110,11 +114,17 @@ def scenario(browser, base):
     errors = watch(page)
     page.goto(base,wait_until="domcontentloaded")
     loaded(page)
-    expect(page.locator("#houseFigure")).to_have_attribute("data-view", "whole")
-    expect(page.locator("#eurMonth")).to_have_text("549")
+    expect(page.locator("#houseFigure")).to_have_attribute("data-view", "cut")
+    expect(page.locator("#houseFigure")).to_have_attribute("data-dwelling", "flat")
+    expect(page.locator("#eurMonth")).to_have_text(FLAT_MONTH)
+    expect(page.locator("#sceneDwelling")).to_have_text("Apartamento")
+    marks(page,"modelRoomPins",".model-room",["Quarto 1","Quarto 2","Quarto 3","Sala","WC","Cozinha","Patamar"])
     expect(page.locator("#dock")).to_be_hidden()
     full_stage(page)
     shot(page,"desktop")
+    view(page,"whole")
+    marks(page,"modelRoomPins",".model-room",["1.º andar"])
+    shot(page,"exterior")
     canvas = page.locator("#modelCanvas canvas")
     before = canvas.screenshot()
     page.get_by_role("button", name="Rodar em 3D").press("Enter")
@@ -123,8 +133,8 @@ def scenario(browser, base):
     view(page,"cut")
     marks(page,"modelDevicePins",".model-pin",["A"])
     page.locator("#modelFlux").click()
-    expect(page.locator('#modelLegend li[data-direction=out]:visible')).to_have_count(6)
-    marks(page,"modelBadges",".flux-badge",[str(i) for i in range(1,7)])
+    expect(page.locator('#modelLegend li[data-direction=out]:visible')).to_have_count(4)
+    marks(page,"modelBadges",".flux-badge",["2","3","5","6"])
     page.locator("#modelFlux").click()
     page.locator("#adjust").click()
     expect(page.locator("#tab-casa")).to_be_focused()
@@ -138,12 +148,14 @@ def scenario(browser, base):
     area.fill("120")
     area.press("Enter")
     expect(page.locator("#dockSum")).to_contain_text("120 m² · 17,5 °C")
-    assert page.locator("#eurMonth").inner_text() != "549"
+    expect(page.locator("#eurMonth")).not_to_have_text(FLAT_MONTH)
     page.locator("#tab-casa").press("ArrowRight")
     expect(page.locator("#tab-env")).to_be_focused()
     expect(page.locator("#houseFigure")).to_have_attribute("data-view","layers")
     page.locator("[data-preset=reab]").click()
-    expect(page.locator('#modelEnvelope [data-part=roof] b')).to_have_text("0,25")
+    expect(page.locator('#modelEnvelope [data-part=roof]')).to_be_hidden()
+    expect(page.locator('#modelEnvelope [data-part=floor]')).to_be_hidden()
+    expect(page.locator('#modelEnvelope [data-part=walls] b')).to_have_text("0,50")
     scenario = page.url
     price = page.locator("#eurMonth").inner_text()
     expect(page.locator("#modelSelectedCost")).to_have_text(price)
@@ -152,11 +164,11 @@ def scenario(browser, base):
     expect(page.locator("#dock")).to_be_hidden()
     expect(page.locator("#adjust")).to_be_focused()
     page.locator("[data-envelope=reference]").click()
-    expect(page.locator('#modelEnvelope [data-part=roof] b')).to_have_text("2,00")
+    expect(page.locator('#modelEnvelope [data-part=walls] b')).to_have_text("1,50")
     expect(page.locator("#eurMonth")).to_have_text(price)
     assert page.url == scenario
     page.locator("[data-envelope=chosen]").click()
-    marks(page,"modelLayerPins",".model-pin",["1","2","3","4"])
+    marks(page,"modelLayerPins",".model-pin",["2","4"])
     shot(page,"isolamento")
     page.locator("#seasonTop").get_by_role("button",name="Verão").click()
     expect(page.locator("#modelFrame")).to_have_attribute("data-mode","cool")
@@ -174,8 +186,8 @@ def scenario(browser, base):
     view(page,"cut")
     marks(page,"modelDevicePins",".model-pin",["A","B"])
     page.locator("#modelFlux").click()
-    expect(page.locator('#modelLegend li[data-direction=in]:visible')).to_have_count(5)
-    expect(page.locator('#modelLegend li[data-direction=out]:visible')).to_have_count(1)
+    expect(page.locator('#modelLegend li[data-direction=in]:visible')).to_have_count(4)
+    expect(page.locator('#modelLegend li[data-direction=out]:visible')).to_have_count(0)
     page.locator("#jumpResults").click()
     expect(page.locator("#defLede")).to_contain_text("26 °C")
     scenario = page.url
@@ -185,6 +197,24 @@ def scenario(browser, base):
         if label != "Calculadora":
             expect(page.locator("#cfg")).to_contain_text("Bomba de calor")
     expect(page.locator("#sceneIn")).to_have_text("26 °C")
+    loaded(page)
+    page.locator("#adjust").click()
+    selector = page.get_by_label("Tipo de casa")
+    selector.select_option("house")
+    expect(page.locator("#houseFigure")).to_have_attribute("data-dwelling","house")
+    expect(page.locator("#houseFigure")).to_have_attribute("data-view","whole")
+    expect(page.locator("#sceneDwelling")).to_have_text("Moradia")
+    assert parse_qs(urlsplit(page.url).query)["tipo"] == ["house"]
+    page.locator("#closeAdjust").click()
+    page.locator("#modelFlux").click()
+    expect(page.locator('#modelLegend li[data-direction=in]:visible')).to_have_count(5)
+    expect(page.locator('#modelLegend li[data-direction=out]:visible')).to_have_count(1)
+    scenario = page.url
+    navigate(page,scenario,"Método")
+    expect(page.locator("#methodDiagram")).to_have_attribute("data-dwelling","house")
+    navigate(page,scenario,"Investimento")
+    expect(page.locator('#coolRows tr')).to_have_count(3)
+    expect(page.locator('#coolRows')).to_contain_text('Isolar o telhado')
     assert not errors, errors
     print("Desktop: viewport inteiro, rotação, fluxos, isolamento, aparelho, edição directa e navegação com cenário",flush=True)
     page.close()
@@ -199,6 +229,14 @@ def responsive(browser, base):
         page.set_viewport_size({"width":width,"height":height})
         settle(page)
         full_stage(page)
+        if width in (320,390):
+            pins = page.locator("#modelRoomPins .model-room:visible")
+            expect(pins).to_have_count(7)
+            occupied = [node.bounding_box() for node in pins.all()]
+            for idx,rect in enumerate(occupied):
+                for earlier in occupied[:idx]:
+                    assert disjoint(rect,earlier), (width,rect,earlier)
+                assert disjoint(rect,page.locator('#modelEquipment').bounding_box()), (width,rect)
         if width == 390:
             shot(page,"telemovel")
         page.locator("#adjust").click()
@@ -234,7 +272,11 @@ def fallback(browser, base):
         expect(page.locator("#house")).to_be_visible()
         expect(page.locator("#modelTools")).to_be_hidden()
         page.locator("#seasonTop").get_by_role("button",name="Verão").click()
-        expect(page.locator("#eurMonth")).to_have_text("151")
+        expect(page.locator("#eurMonth")).to_have_text(SUMMER_MONTH)
+        expect(page.locator("#house")).to_have_attribute('data-dwelling','flat')
+        expect(page.locator("#house .cut-house")).to_be_hidden()
+        expect(page.locator("#house .cut-flat")).to_be_visible()
+        expect(page.locator("#labels .lbl-num")).to_have_text(["2","3","5","6"])
         page.locator("#adjust").click()
         expect(page.locator("#dock")).to_be_visible()
         assert not errors,errors

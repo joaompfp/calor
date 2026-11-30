@@ -1,7 +1,7 @@
-import { mountSettings } from './settings-panel.js?v=2f0b58436a';
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=2f0b58436a';
-import { EL } from './house-geo.js?v=2f0b58436a';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=2f0b58436a';
+import { mountSettings } from './settings-panel.js?v=21bb07ae4e';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey } from './model.js?v=21bb07ae4e';
+import { EL, FLAT_EL } from './house-geo.js?v=21bb07ae4e';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=21bb07ae4e';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -64,7 +64,7 @@ const ENV = (m) => {
       hint: 'Sem protecção: 100%. Com estores exteriores, cerca de 20 a 40%.',
     });
   }
-  return list;
+  return list.filter(({id}) => state.dwelling === 'house' || !['uRoof','uFloor'].includes(id));
 };
 
 const EFF = [
@@ -226,6 +226,12 @@ function buildControls(mode) {
   (mode === 'cool' ? EFFC : EFF).forEach((c) => makeCtl(c, $('#ctls-eff')));
 }
 
+const dwellingSelect = $('#dwelling');
+dwellingSelect.addEventListener('change', () => {
+  state.dwelling = dwellingSelect.value;
+  buildControls(modeOf(state));
+  render();
+});
 buildControls(modeOf(state));
 PRICES.forEach((p) => makePrice(p, $('#prices')));
 
@@ -374,18 +380,23 @@ function wave(g, x1, y1, x2, y2, w) {
 }
 
 function drawHouse(r) {
+  const svg = $('#house');
+  const flat = state.dwelling === 'flat';
+  const anchors = flat ? FLAT_EL : EL;
+  svg.dataset.dwelling = state.dwelling;
+  svg.setAttribute('aria-label',flat ? 'Corte do apartamento com os fluxos de calor' : 'Corte da moradia com os fluxos de calor');
   const g = $('#arrows');
   const labels = $('#labels');
   g.replaceChildren();
   labels.replaceChildren();
 
   const cool = r.mode === 'cool';
-  const ids = Object.keys(EL);
+  const ids = Object.keys(anchors);
   const visible = r.mode === 'none' ? [] : ids.filter((k) => Math.abs(r.losses[k]) >= .5);
   const maxW = Math.max(...visible.map((k) => Math.abs(r.losses[k])), 1);
 
   for (const k of visible) {
-    const def = EL[k];
+    const def = anchors[k];
     const v = r.losses[k];
     const w = Math.max(2.5, (22 * Math.abs(v)) / maxW);
     // No Inverno o calor sai, e a seta vai de dentro para fora. No Verao entra,
@@ -406,11 +417,11 @@ function drawHouse(r) {
     labels.appendChild(n);
   }
 
-  $('#houseKey').textContent = visible.map((k) => `${EL[k].num} ${LOSS_NAMES[k]}`).join(' · ');
+  $('#houseKey').textContent = visible.map((k) => `${anchors[k].num} ${LOSS_NAMES[k]}`).join(' · ');
   $('#tOut').textContent = `${fmt(state.tOut, autoDec(state.tOut))} °C na rua`;
   $('#tIn').textContent = `${fmt(state.tIn, autoDec(state.tIn))} °C`;
   $('#houseCap').innerHTML = cool
-    ? `<b>${fmt(r.qGross / 1000, 2)} kW</b> de calor entram, o chão absorve <b>${fmt(-r.losses.floor / 1000, 2)} kW</b> e ficam <b>${fmt(r.qNet / 1000, 2)} kW</b> a tirar.`
+    ? `<b>${fmt(r.qNet / 1000, 2)} kW</b> de calor a retirar, depois de somar a transmissão e os ganhos internos e solares.`
     : `<b>${fmt(r.qGross / 1000, 2)} kW</b> brutos, <b>${fmt(r.qNet / 1000, 2)} kW</b> a fornecer depois dos ganhos internos.`;
 }
 
@@ -430,6 +441,7 @@ function drawLosses(r) {
   const cool = r.mode === 'cool';
 
   const entries = Object.keys(r.losses)
+    .filter(k => (k !== 'roof' || r.geom.roofArea) && (k !== 'floor' || r.geom.groundArea))
     .map((k) => [k, r.losses[k]])
     .sort((a, b) => (EL[a[0]] ? EL[a[0]].num : 99) - (EL[b[0]] ? EL[b[0]].num : 99));
 
@@ -473,7 +485,7 @@ function drawLosses(r) {
   });
 
   $('#leakSum').innerHTML = cool
-    ? `<b>${fmt(r.qGross / 1000, 2)} kW</b> entram, o chão absorve <b>${fmt(-r.losses.floor / 1000, 2)} kW</b>: ficam <b>${fmt(r.qNet / 1000, 2)} kW</b> para o aparelho tirar.`
+    ? `<b>${fmt(r.qGross / 1000, 2)} kW</b> entram${r.geom.groundArea && r.losses.floor < 0 ? `, o chão absorve <b>${fmt(-r.losses.floor / 1000, 2)} kW</b>` : ''}. Carga líquida: <b>${fmt(r.qNet / 1000, 2)} kW</b>.`
     : `<b>${fmt(r.qGross / 1000, 2)} kW</b> brutos, menos <b>${fmt(r.gains, 0)} W</b> de ganhos internos: <b>${fmt(r.qNet / 1000, 2)} kW</b> a fornecer.`;
 }
 
@@ -565,20 +577,17 @@ function drawEquiv(r) {
 
 /* ---------- hipoteses ---------- */
 function drawHyps(r) {
+  const building = state.dwelling === 'flat' ? 'Apartamento de piso intermédio' : 'Moradia isolada';
+  $('#hyp1').innerHTML = `${building}, <b>${fmt(state.area)} m²</b> úteis e <b>${fmt(state.occupants, autoDec(state.occupants))}</b> ocupantes. `
+    + (r.geom.roofArea ? 'Telhado e pavimento expostos.' : 'Duas fachadas exteriores; as divisões vizinhas são assumidas à mesma temperatura.');
   if (r.mode === 'cool') { drawCoolHyps(r); return; }
   const n = state.occupants;
   const occ = fmt(n, autoDec(n));
-  const pct = fmt((100 * r.gains) / (r.qGross || 1), 1);
-  const partida = Math.abs(state.area - DEFAULTS.area) < 1e-9 && Math.abs(n - 2.5) < 1e-9
-    && Math.abs(state.heatHrs - 24) < 1e-9;
-
-  $('#hyp1').innerHTML = partida
-    ? 'T3 de 80 m² num piso, construção anterior a 1990, 2,5 ocupantes. É o limite de baixo do escalão mais frequente do parque, 80 a 99 m² (19,6%, INE Censos 2021); 40,1% dos alojamentos têm entre 50 e 99 m².'
-    : `Casa de <b>${fmt(state.area, 0)} m²</b> num piso, <b>${occ}</b> ocupantes e <b>${fmt(state.heatHrs, 0)} h</b> de aquecimento por dia. A casa de partida é um T3 de 80 m² com 2,5 ocupantes e 24 h.`;
+  const pct = r.qGross > 0 ? `, ${fmt(100 * r.gains / r.qGross, 1)}% das perdas` : '';
 
   const gainSentence = n === 0
-    ? `Sem ocupantes, os aparelhos e a luz (2,5 kWh por dia) somam <b>${fmt(r.gains, 0)} W</b>, ${pct}% das perdas.`
-    : `${occ} ocupantes durante 15 h por dia e 2,5 kWh de aparelhos somam <b>${fmt(r.gains, 0)} W</b>, ${pct}% das perdas.`;
+    ? `Sem ocupantes, os aparelhos e a luz (2,5 kWh por dia) somam <b>${fmt(r.gains, 0)} W</b>${pct}.`
+    : `${occ} ocupantes durante 15 h por dia e 2,5 kWh de aparelhos somam <b>${fmt(r.gains, 0)} W</b>${pct}.`;
   const inertia = r.coastH != null && r.coastH >= 0.05
     ? `A construção guarda <b>${fmt(r.Cm, 2)} kWh por grau</b>: com o aquecimento desligado e ${fmt(state.tOut, autoDec(state.tOut))} °C na rua, a casa desce de ${fmt(state.tIn, autoDec(state.tIn))} para 17 °C em <b>${fmt(r.coastH, 1)} h</b>.`
     : `A construção guarda <b>${fmt(r.Cm, 2)} kWh por grau</b>. A ${fmt(state.tIn, autoDec(state.tIn))} °C dentro e ${fmt(state.tOut, autoDec(state.tOut))} °C na rua, não há descida até aos 17 °C para medir.`;
@@ -587,31 +596,21 @@ function drawHyps(r) {
     : ' A inércia atrasa o arrefecimento, não reduz a energia em regime contínuo.';
   $('#hyp2').innerHTML = `${gainSentence} ${inertia}${horas}`;
 
-  $('#hyp3').innerHTML = `Temperatura do solo a 14 °C, <b>${fmt(state.ach, 1)}</b> renovações de ar por hora e pontes térmicas a <b>${fmt(state.tbShare * 100, 0)}%</b> da transmissão. Valores U de construção sem isolamento, estimados e não medidos.`;
+  $('#hyp3').innerHTML = `${r.geom.groundArea ? `Solo a ${fmt(state.tGround)} °C. ` : ''}<b>${fmt(state.ach, 1)}</b> renovações de ar por hora e pontes térmicas a <b>${fmt(state.tbShare * 100, 0)}%</b> da transmissão.`;
 }
 
 // No Verao a hipotese que manda e o sol, nao a diferenca de temperatura.
 function drawCoolHyps(r) {
-  const n = state.occupants;
-  const occ = fmt(n, autoDec(n));
-  const partida = Math.abs(state.area - DEFAULTS.area) < 1e-9 && Math.abs(n - 2.5) < 1e-9
-    && Math.abs(state.heatHrs - 24) < 1e-9;
-
-  $('#hyp1').innerHTML = partida
-    ? 'T3 de 80 m² num piso, construção anterior a 1990, 2,5 ocupantes. É o limite de baixo do escalão mais frequente do parque, 80 a 99 m² (19,6%, INE Censos 2021); 40,1% dos alojamentos têm entre 50 e 99 m².'
-    : `Casa de <b>${fmt(state.area, 0)} m²</b> num piso, <b>${occ}</b> ocupantes e <b>${fmt(state.heatHrs, 0)} h</b> de aparelho por dia. A casa de partida é um T3 de 80 m² com 2,5 ocupantes.`;
-
-  const total = r.solWin + r.solRoof + r.gains;
+  const roof = r.geom.roofArea ? `Pelo telhado entram mais <b>${fmt(r.solRoof)} W</b> de ganhos solares. ` : '';
   $('#hyp2').innerHTML =
     `O sol entra com <b>${fmt(r.solWin, 0)} W</b> médios pelos <b>${fmt(r.geom.winArea, 1)} m²</b> de vidro. `
-    + `O telhado, ao sol, conta como uma fonte de <b>${fmt(r.solRoof, 0)} W</b>. `
-    + `Ocupantes e aparelhos somam <b>${fmt(r.gains, 0)} W</b>: ao todo, <b>${fmt(total, 0)} W</b> de calor a tirar. `
+    + roof + `Ocupantes e aparelhos somam <b>${fmt(r.gains, 0)} W</b>. `
     + `Sem aparelho, a casa estabiliza a <b>${fmt(r.tEq, 1)} °C</b>.`;
 
   $('#hyp3').innerHTML =
-    `Solo a 14 °C: o chão absorve <b>${fmt(-r.losses.floor, 0)} W</b> e é o único elemento que ajuda. `
+    (r.geom.groundArea && r.losses.floor < 0 ? `O solo absorve <b>${fmt(-r.losses.floor)} W</b>. ` : '')
     + `<b>${fmt(state.ach, 1)}</b> renovações de ar por hora e pontes térmicas a <b>${fmt(state.tbShare * 100, 0)}%</b>. `
-    + `Sem protecção solar, entra <b>${fmt(state.shade * 100, 0)}%</b> da radiação que chega aos vidros. `
+    + `A protecção solar deixa passar <b>${fmt(state.shade * 100, 0)}%</b> da radiação que chega aos vidros. `
     + `Média de ${fmt(COOL.solDay, 1)} kWh/m² por dia num plano vertical (PVGIS), com ${fmt(state.tOut, autoDec(state.tOut))} °C na rua.`;
 }
 
@@ -655,8 +654,7 @@ function drawTypes() {
       buildControls(modeOf(state));
       PRICES.forEach((p) => { inputs['p-' + p.key].input.value = String(state.prices[p.key]).replace('.', ','); });
       render();
-      selectTab(tabs[0]);
-      tabs[0].focus();
+      settings.open('casa',row);
     });
     host.appendChild(row);
   });
@@ -873,6 +871,14 @@ function render() {
   $('#monthlyLabel').textContent = `Custo estimado de ${cool ? 'arrefecimento' : 'aquecimento'}`;
   const month = fmt(c.eurMonth, 0);
   $('#eurMonth').textContent = month;
+  const flat = state.dwelling === 'flat';
+  dwellingSelect.value = state.dwelling;
+  $('#sceneDwelling').textContent = flat ? 'Apartamento' : 'Moradia';
+  $('#dwellingHint').textContent = flat
+    ? `Duas fachadas exteriores. A planta 3D ilustra um T3 de ${fmt(DEFAULTS.area)} m².`
+    : 'Quatro fachadas, telhado e pavimento sobre o solo.';
+  $('#envBoundary').hidden = !flat;
+  $('[data-preset=meio]').textContent = flat ? 'Vidro duplo' : 'Telhado e vidros';
   $('#stageArea').textContent = `${fmt(state.area, 0)} m²`;
   $('#sceneOut').textContent = `${oTxt} °C`;
   $('#sceneIn').textContent = `${tTxt} °C`;
@@ -918,17 +924,16 @@ function render() {
   // nota do U, com os valores do momento
   const dT = state.tIn - state.tOut;
   $('#uNote').innerHTML = cool
-    ? `O U mede o calor que atravessa cada m² por cada grau de diferença. Com <b>${tTxt} °C</b> dentro e <b>${oTxt} °C</b> fora, cada metro quadrado de parede a U ${fmt(state.uWall, 2)} deixa entrar <b>${fmt(state.uWall * -dT, 1)} W</b>, e o telhado entra mais quente do que o ar: o sol aquece a cobertura.`
+    ? `Com <b>${tTxt} °C</b> dentro e <b>${oTxt} °C</b> fora, cada metro quadrado de parede a U ${fmt(state.uWall, 2)} deixa entrar <b>${fmt(state.uWall * -dT, 1)} W</b>.`
     : `O U mede o calor que foge por cada m² e por cada grau de diferença. Com <b>${tTxt} °C</b> dentro e <b>${oTxt} °C</b> fora, um metro quadrado de parede a U ${fmt(state.uWall, 2)} perde <b>${fmt(state.uWall * dT, 1)} W</b>. Mais baixo é melhor.`;
 
   $('#typesLead').textContent = cool
     ? `As mesmas casas, todas a ${tTxt} °C dentro e ${oTxt} °C na rua. As que têm bomba de calor arrefecem com ela; as outras precisam de um split. Clica numa linha para a carregar na calculadora.`
     : `A casa e o aquecimento que lhe costuma corresponder, todas a ${tTxt} °C dentro, ${oTxt} °C na rua e ${fmt(hrs, 0)} h de aquecimento por dia. Clica numa linha para a carregar na calculadora.`;
   $('#typesH2').textContent = cool ? 'Arrefecimento' : 'Aquecimento';
-  $('#typesNote').innerHTML = cool
-    ? `Num apartamento de piso intermédio, sem telhado exposto, a carga solar e de condução cai <span id="flatNote">${fmt(100 * (1 - flatLoss({ ...state, tOut: state.tIn + (state.tIn - state.tOut) }) / (r.qGross || 1)), 0)}</span>%, mas o chão também desaparece como sorvedouro. `
-      + 'Num último piso sem isolamento, o telhado ao sol é a maior entrada de calor de todas.'
-    : `30,2% dos alojamentos não usam aquecimento (Censos 2021; mede o uso declarado, não o equipamento). Nesses, a conta é zero e a casa fica pelos 15 a 17 °C medidos. Num apartamento de piso intermédio, com duas fachadas e sem telhado nem chão expostos, a perda cai <span id="flatNote">${fmt(100 * (1 - flatLoss(state) / (r.qGross || 1)), 0)}</span>%.`;
+  $('#typesNote').textContent = cool
+    ? 'Num último piso, a exposição ao sol na cobertura pode aumentar a carga de arrefecimento.'
+    : '30,2% dos alojamentos declaram não usar aquecimento (Censos 2021).';
 
   [...chipHost.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.sys === c.id ? 'true' : 'false'));
   document.querySelectorAll('[data-season]').forEach((b) => {
@@ -951,7 +956,7 @@ function render() {
   const footExcl = $('#footExcl');
   if (footExcl) {
     footExcl.innerHTML = cool
-      ? '<b>Não inclui</b> águas quentes, termos fixos nem custo dos equipamentos. Inclui o sol pelos vidros e o excesso de calor do telhado.'
+      ? `<b>Não inclui</b> águas quentes, termos fixos nem custo dos equipamentos. Inclui o sol pelos vidros${flat ? '' : ' e pela cobertura'}.`
       : '<b>Não inclui</b> águas quentes, termos fixos, custo dos equipamentos nem ganhos solares.';
   }
   const footNorm = $('#footNorm');
@@ -973,12 +978,12 @@ function render() {
   const uTxt = key === 'custom' ? 'personalizado' : '';
   $('#presetNote').innerHTML = (uTxt ? `<span class="custom">${uTxt}</span>` : '') + `
     <span><b>Paredes</b><i>${fmt(state.uWall, 2)}</i></span>
-    <span><b>Telhado</b><i>${fmt(state.uRoof, 2)}</i></span>
-    <span><b>Chão</b><i>${fmt(state.uFloor, 2)}</i></span>
-    <span><b>Vidros</b><i>${fmt(state.winM2, 1)} m² · U ${fmt(state.uWin, 2)}</i></span>
+    ${flat ? '' : `<span><b>Telhado</b><i>${fmt(state.uRoof, 2)}</i></span>
+    <span><b>Chão</b><i>${fmt(state.uFloor, 2)}</i></span>`}
+    <span><b>Vidros</b><i>${fmt(r.geom.winArea, 1)} m² · U ${fmt(state.uWin, 2)}</i></span>
     <span><b>Ar</b><i>${fmt(state.ach, 1)} ren/h</i></span>
     <span><b>Pontes</b><i>${fmt(state.tbShare * 100, 0)}%</i></span>
-    <span><b>Solo</b><i>${fmt(state.tGround, 0)} °C</i></span>
+    ${flat ? '' : `<span><b>Solo</b><i>${fmt(state.tGround, 0)} °C</i></span>`}
     ${cool
       ? `<span><b>Sol</b><i>${fmt(state.shade * 100, 0)}%</i></span>`
       : `<span><b>Época</b><i>${fmt(state.hdd18, 0)} GD</i></span>`}`;
@@ -1009,7 +1014,7 @@ function updatePreview(result, system) {
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=2f0b58436a').then(({ mountHouse }) => {
+import('./house-view.js?v=21bb07ae4e').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
   inspect(settings.active);

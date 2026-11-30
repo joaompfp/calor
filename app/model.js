@@ -2,7 +2,7 @@
 // Porta fiel de calc.py. Todos os numeros da app saem daqui.
 // Conforto: ISO 7730 (20 a 24 C). Ganhos e inercia: ISO 13790.
 //
-// Casa de partida: T3 de 80 m2 uteis numa moradia de um piso,
+// Casa de partida: T3 de 80 m2 uteis num apartamento de piso intermedio,
 // construcao anterior a 1990, 2,5 ocupantes. Ver /calor/metodo/.
 
 export const ISO = { low: 20, high: 24, sLow: 23, sHigh: 26 };
@@ -20,7 +20,12 @@ export const COOL = {
   peakRoof: 1.5,   // pico do excesso sol-ar face a media do dia
 };
 
+export const DWELLINGS = Object.freeze({
+  flat: 'Apartamento (piso intermédio)', house: 'Moradia isolada',
+});
+
 export const DEFAULTS = {
+  dwelling: 'flat',
   area: 80,          // m2 uteis
   floors: 1,         // pisos aquecidos
   height: 2.6,       // m, pe direito
@@ -83,12 +88,12 @@ export const PRESETS = {
 export const TYPES = [
   {
     id: 't2', sys: 'el', name: 'T2 antigo',
-    desc: '60 m², um piso, 2 ocupantes, vidro simples, sem isolamento',
+    desc: 'Apartamento de 60 m², 2 ocupantes, vidro simples',
     s: { area: 60, floors: 1, occupants: 2, winM2: 9 },
   },
   {
-    id: 't3', sys: 'el', name: 'T3 antigo',
-    desc: '80 m², um piso, 2,5 ocupantes, vidro simples, aquecedores móveis',
+    id: 't3', sys: 'el', name: 'Apartamento T3 antigo',
+    desc: '80 m², piso intermédio, 2,5 ocupantes, vidro simples',
     s: {},
   },
   {
@@ -102,9 +107,9 @@ export const TYPES = [
     s: {},
   },
   {
-    id: 't4', sys: 'el', name: 'T4 antigo',
-    desc: '110 m², um piso, 4 ocupantes, vidro simples',
-    s: { area: 110, occupants: 4, winM2: 16.5 },
+    id: 't4', sys: 'el', name: 'Moradia T4 antiga',
+    desc: '110 m², isolada, 4 ocupantes, vidro simples',
+    s: { dwelling: 'house', area: 110, occupants: 4, winM2: 16.5 },
   },
   {
     id: 't3novo', sys: 'hp', name: 'T3 posterior a 2006',
@@ -172,18 +177,28 @@ export function compute(s) {
   return computeHeat(s);
 }
 
-function computeHeat(s) {
-  const area = s.area;
-  const floors = s.floors || 1;
-
-  // Planta: area util dividida pelos pisos; proporcao 8 x 6,25.
-  const footprint = area / floors;
-  const w = Math.sqrt((footprint * 8) / 6.25);
+// A geometria e a mesma nas duas estacoes. No apartamento, as empenas
+// e as lajes confinam com espacos vizinhos assumidos a temperatura igual.
+export function dwellingGeometry(s) {
+  const detached = s.dwelling === 'house';
+  const floors = detached ? (s.floors || 1) : 1;
+  const footprint = s.area / floors;
+  const w = Math.sqrt(footprint * 8 / 6.25);
   const d = footprint / w;
   const perim = 2 * (w + d);
-  const winArea = s.winM2 != null ? s.winM2 : s.winFrac * area;
-  const wallArea = Math.max(0, perim * (s.height * floors) - winArea);
-  const V = area * s.height;
+  const facadeLength = detached ? perim : 2 * w;
+  const facadeArea = facadeLength * s.height * floors;
+  const winArea = Math.min(facadeArea, s.winM2 ?? s.winFrac * s.area);
+  const wallArea = facadeArea - winArea;
+  const exposedSlab = detached ? footprint : 0;
+  return { footprint, w, d, perim, facadeLength, facadeArea, winArea, wallArea,
+    roofArea: exposedSlab, groundArea: exposedSlab, V: s.area * s.height };
+}
+
+function computeHeat(s) {
+  const geom = dwellingGeometry(s);
+  const { winArea, wallArea, roofArea, groundArea, V } = geom;
+  const area = s.area;
 
   const dT = s.tIn - s.tOut;
   const dTg = s.tIn - s.tGround;
@@ -192,10 +207,10 @@ function computeHeat(s) {
 
   // Perdas instantaneas [W]
   const l = {
-    roof:  Math.max(0, footprint * s.uRoof * dT),
+    roof:  Math.max(0, roofArea * s.uRoof * dT),
     walls: Math.max(0, wallArea * s.uWall * dT),
     win:   Math.max(0, winArea * s.uWin * dT),
-    floor: Math.max(0, footprint * s.uFloor * dTg),
+    floor: Math.max(0, groundArea * s.uFloor * dTg),
     air:   Math.max(0, 0.34 * achEff * V * dT),
   };
   const trans = l.roof + l.walls + l.win + l.floor;
@@ -267,7 +282,7 @@ function computeHeat(s) {
   };
 
   return {
-    geom: { footprint, w, d, perim, winArea, wallArea, V },
+    geom,
     dT, dTg, heating, mode: heating ? 'heat' : 'none', hrs,
     losses: l,
     qGross, gains, gainsOcc, gainsAppl, qNet, qPeak, qPeakW,
@@ -288,15 +303,9 @@ function computeHeat(s) {
 // passar 85% da radiacao, e o telhado, que a 50 C efectivos deixa de ser uma
 // parede e passa a ser uma fonte.
 function computeCool(s) {
+  const geom = dwellingGeometry(s);
+  const { winArea, wallArea, roofArea, groundArea, V } = geom;
   const area = s.area;
-  const floors = s.floors || 1;
-  const footprint = area / floors;
-  const w = Math.sqrt((footprint * 8) / 6.25);
-  const d = footprint / w;
-  const perim = 2 * (w + d);
-  const winArea = s.winM2 != null ? s.winM2 : s.winFrac * area;
-  const wallArea = Math.max(0, perim * (s.height * floors) - winArea);
-  const V = area * s.height;
 
   const dOut = s.tOut - s.tIn;        // positivo: rua mais quente
   const dGround = s.tGround - s.tIn;  // negativo: solo mais frio
@@ -305,10 +314,10 @@ function computeCool(s) {
   const shgc = s.shgc ?? COOL.shgc;
 
   // Conductancias [W/K]
-  const cRoof = footprint * s.uRoof;
+  const cRoof = roofArea * s.uRoof;
   const cWall = wallArea * s.uWall;
   const cWin = winArea * s.uWin;
-  const cGround = footprint * s.uFloor;
+  const cGround = groundArea * s.uFloor;
   const cAir = 0.34 * achEff * V;
   const cTb = s.tbShare * (cRoof + cWall + cWin);
   const H = cRoof + cWall + cWin + cTb + cAir;
@@ -326,7 +335,7 @@ function computeCool(s) {
     roof: cRoof * dOut + solRoof,
     walls: cWall * dOut,
     win: cWin * dOut + solWin,
-    floor: cGround * dGround,   // negativo: e o chao que alivia
+    floor: groundArea ? cGround * dGround : 0,
     air: cAir * dOut,
     tb: cTb * dOut,
     gains,                       // dentro de casa, sem seta
@@ -377,7 +386,7 @@ function computeCool(s) {
   });
 
   return {
-    geom: { footprint, w, d, perim, winArea, wallArea, V },
+    geom,
     dT: s.tIn - s.tOut, dTg: s.tIn - s.tGround, heating: false, mode: 'cool', hrs,
     losses: l,
     qGross, gains, gainsOcc, gainsAppl, qNet, qPeak, qPeakW,
@@ -398,19 +407,6 @@ function computeCool(s) {
 
 export function withPreset(s, key) {
   return { ...s, ...PRESETS[key] };
-}
-
-// Perdas brutas de um apartamento de piso intermedio, com duas fachadas e
-// sem telhado nem chao expostos. So para a comparacao da nota das casas-tipo.
-export function flatLoss(s) {
-  const area = s.area;
-  const w = Math.sqrt((area * 8) / 6.25);
-  const winArea = s.winM2 != null ? s.winM2 : s.winFrac * area;
-  const facade = 2 * w * s.height - winArea;
-  const dT = s.tIn - s.tOut;
-  const achEff = s.ach + (s.achMech || 0) * (1 - (s.hrs || 0));
-  const trans = facade * s.uWall * dT + winArea * s.uWin * dT;
-  return trans * (1 + s.tbShare) + 0.34 * achEff * area * s.height * dT;
 }
 
 export function selectedCost(res, id) {

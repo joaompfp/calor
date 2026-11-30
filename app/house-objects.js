@@ -1,7 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
-import { DEVICE_NAMES } from './shared.js?v=2f0b58436a';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=2f0b58436a';
+import { DEVICE_NAMES } from './shared.js?v=21bb07ae4e';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=21bb07ae4e';
 
 function finishes() {
   return {
@@ -141,27 +141,28 @@ function hearth(to,m) {
 }
 
 // Each part is drawn once and instanced in its installed position and in the close-up.
-export function buildEquipment(plot, inspection, { w, d, h }) {
+export function buildEquipment(plot, inspection, { w, d, h }, positions = null) {
   const m = finishes();
   const room = group(plot), bench = group(inspection);
-  const front = [.93,0,1.53], rear = [1.53,0,-d/2+.52];
-  const mounted = [1.32,h-.59,-d/2+.40];
-  const outdoor = [w/2+.61,-.09,1.37];
-  const oldPosition = [w/2-.10,1.46,-1.47];
+  const front = positions?.freestanding ?? [.93,0,1.53];
+  const rear = positions?.hearth ?? [1.53,0,-d/2+.52];
+  const mounted = positions?.split ?? [1.32,h-.59,-d/2+.40];
+  const outdoor = positions?.outdoor ?? [w/2+.61,-.09,1.37];
+  const oldPosition = positions?.window ?? [w/2-.10,1.46,-1.47];
   const splitParts = (modern) => [
-    [(part) => split(part,m,modern), mounted, [-.73,.83,0], 0],
-    [(part) => condenser(part,m), outdoor, [.72,.02,.16], .30],
+    [(part) => split(part,m,modern), mounted, [-.73,.83,0], positions?.splitYaw ?? 0],
+    [(part) => condenser(part,m), outdoor, [.72,.02,.16], positions?.outdoorYaw ?? .30],
   ];
   const catalog = {
     el: [[(p) => radiator(p,m),front]],
-    gas: [[(p) => boiler(p,m),[2.04,1.02,-d/2+.30]]],
+    gas: [[(p) => boiler(p,m),positions?.boiler ?? [2.04,1.02,-d/2+.30],[0,0,0],positions?.boilerYaw ?? 0]],
     wood: [[(p) => woodInsert(p,m),rear]],
     pellet: [[(p) => pelletStove(p,m),front]],
     but: [[(p) => butane(p,m),front]],
     fire: [[(p) => hearth(p,m),rear]],
     hp: splitParts(true),
     ac: splitParts(false),
-    old: [[(p) => windowUnit(p,m),oldPosition,[0,0,0],Math.PI/2]],
+    old: [[(p) => windowUnit(p,m),oldPosition,[0,0,0],positions?.windowYaw ?? Math.PI/2]],
   };
   const views = {};
   for (const [id, parts] of Object.entries(catalog)) {
@@ -174,7 +175,7 @@ export function buildEquipment(plot, inspection, { w, d, h }) {
       const bounds = new T.Box3().setFromObject(part);
       const center = bounds.getCenter(new T.Vector3());
       anchors[index ? 'B' : 'A'] = group(part,center.x,bounds.max.y,center.z);
-      if (place === outdoor) box(installed,m.lime,place[0]-.19,place[1]-.081,place[2],1.47,.16,.90);
+      if (!positions && place === outdoor) box(installed,m.lime,place[0]-.19,place[1]-.081,place[2],1.47,.16,.90);
       part.position.set(...place);
       part.rotation.y = yaw;
       copy.position.set(...sample);

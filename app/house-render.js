@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { HDRLoader } from './vendor/three-0.183.2/HDRLoader.js';
-import { media } from './house-materials.js?v=2f0b58436a';
+import { media } from './house-materials.js?v=21bb07ae4e';
 
 export function placeMarker(marker, point, camera, width, height) {
   const p = point.project(camera);
@@ -8,10 +8,10 @@ export function placeMarker(marker, point, camera, width, height) {
   marker.style.top = `${(1 - p.y) * height / 2}px`;
 }
 
-export function makeMarkers(layer, labels) {
+export function makeMarkers(layer, labels, className = 'model-pin') {
   const markers = Object.entries(labels).map(([key,label]) => {
     const element = document.createElement('span');
-    element.className = 'model-pin';
+    element.className = className;
     element.textContent = label;
     layer.append(element);
     return { key, element };

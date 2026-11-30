@@ -1,13 +1,14 @@
 // Pagina de metodo. A estrutura e a prosa fixa estao no HTML; os numeros
 // sao escritos aqui a partir do modelo e do estado da calculadora.
 
-import { compute, flatLoss, COOL } from './model.js?v=2f0b58436a';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=2f0b58436a';
+import { compute, COOL, DEFAULTS, DWELLINGS } from './model.js?v=21bb07ae4e';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=21bb07ae4e';
 
 const { state, sys } = parseState();
 const r = compute(state);
 const g = r.geom;
 const cool = r.mode === 'cool';
+const flat = state.dwelling === 'flat';
 
 // As seccoes 03 e 04 sao de Inverno; no Verao entra a seccao das equacoes C.
 const show = (id, on) => { const el = document.getElementById(id); if (el) el.hidden = !on; };
@@ -16,6 +17,11 @@ show('sec-season', !cool);
 show('sec-cool', cool);
 show('lim-sol', !cool);
 show('lim-cool', cool);
+show('lim-neighbours', flat);
+show('season-ground', !flat);
+const diagram = $('#methodDiagram');
+diagram.dataset.dwelling = state.dwelling;
+diagram.setAttribute('aria-label',`Volume de controlo ${flat ? 'do apartamento' : 'da moradia'} em corte`);
 
 const tIn = state.tIn;
 const tOut = state.tOut;
@@ -38,12 +44,13 @@ const values = {
   area: fmt(state.area, 0),
   occ: fmt(state.occupants, autoDec(state.occupants)),
   uWall: d2(state.uWall),
-  uRoof: d2(state.uRoof),
-  uFloor: d2(state.uFloor),
+  dwelling: DWELLINGS[state.dwelling],
+  uRoof: flat ? 'Laje partilhada' : `U ${d2(state.uRoof)} W/m²K`,
+  uFloor: flat ? 'Laje partilhada' : `U ${d2(state.uFloor)} W/m²K`,
   winTxt: `${fmt(g.winArea, 1)} m² (${fmt(winPct, 0)}% da área), U ${d2(state.uWin)}`,
   ach: d1(state.ach),
   tOut: fmt(tOut, autoDec(tOut)),
-  tGround: fmt(state.tGround, 0),
+  tGround: flat ? 'Fora do cálculo' : `${fmt(state.tGround)} °C`,
   hdd: fmt(state.hdd18, 0),
   days: fmt(state.days, 0),
 };
@@ -54,26 +61,14 @@ document.querySelectorAll('[data-v]').forEach((el) => {
 
 // ---------- 01 ----------
 
-const flat = flatLoss(state);
-const flatPct = 100 * (1 - flat / (r.qGross || 1));
-$('#p-flat').innerHTML = cool
-  ? `A casa de partida é unifamiliar de um piso: 83,7% dos edifícios têm um ou dois pisos, 86,7% têm um só alojamento, ` +
-    `e um T3 de ${fmt(state.area, 0)} m² ocupa um piso. No Verão isso significa telhado e chão expostos, que são os dois lados da questão: ` +
-    `o telhado ao sol traz <b>${kw(r.losses.roof)}</b>, e o chão a 14 °C tira <b>${kw(-r.losses.floor)}</b>. ` +
-    'Num apartamento de piso intermédio desaparecem os dois, e com eles quase todo o problema.'
-  : `Duas escolhas precisam de justificação. A primeira é a casa unifamiliar de um piso: 83,7% dos edifícios têm um ou dois pisos, ` +
-    `86,7% têm um só alojamento, e um T3 de ${fmt(state.area, 0)} m² ocupa um piso. É também o caso mais exigente, porque perde nas seis faces. ` +
-    `Num apartamento de piso intermédio, com duas fachadas e sem telhado nem chão expostos, a perda bruta cai ` +
-    `<b>${fmt(flatPct, 0)}%</b>, de ${kw(r.qGross)} para ${kw(flat)}.`;
+$('#p-flat').innerHTML = flat
+  ? `As duas fachadas têm <b>${d1(g.facadeArea)} m²</b> no total, dos quais <b>${d1(g.winArea)} m²</b> são vãos. Nas paredes laterais e nas lajes, assume-se que as fracções vizinhas e a caixa de escadas estão à mesma temperatura. O modelo atribui-lhes fluxo nulo.`
+  : `As quatro fachadas têm <b>${d1(g.facadeArea)} m²</b> no total, dos quais <b>${d1(g.winArea)} m²</b> são vãos. A cobertura tem <b>${d1(g.roofArea)} m²</b> e o pavimento sobre o solo <b>${d1(g.groundArea)} m²</b>.`;
 
 const cold = compute({ ...state, tOut: 3 });
 $('#p-cold').innerHTML = cool
-  ? `A temperatura exterior não é uma média: é a hora que obriga o aparelho a trabalhar. ` +
-    `${fmt(tOut, autoDec(tOut))} °C é a média das máximas de Agosto em Lisboa (IPMA, 1991-2020). ` +
-    `Numa onda de calor, a 35 °C, a mesma casa passa a pedir <b>${kw(compute({ ...state, tOut: 35 }).qNet)}</b>.`
-  : `A segunda é a temperatura exterior. ${fmt(tOut, autoDec(tOut))} °C é a normal de referência do IPMA (1991-2020) para Portugal continental, ` +
-    `o ponto de partida da conta. A ponta de frio fica muito abaixo dele: a 3 °C, a mesma casa pede ` +
-    `<b>${kw(cold.qNet)}</b> depois dos ganhos.`;
+  ? `Verão de referência: ${d1(COOL.tOutRef)} °C, média das máximas de Agosto em Lisboa (IPMA, 1991–2020). A 35 °C, este cenário pede <b>${kw(compute({ ...state, tOut: 35 }).qNet)}</b> de arrefecimento nas condições solares médias do modelo.`
+  : `Inverno de referência: ${d1(DEFAULTS.tOut)} °C no exterior (IPMA, 1991–2020). A 3 °C na rua, este cenário pede <b>${kw(cold.qNet)}</b> após os ganhos internos.`;
 
 // ---------- 02 ----------
 
@@ -108,7 +103,7 @@ const eDayGains = (r.gains / 1000) * 24;
 
 const notes = {
   E1: `${w(r.losses.roof)} + ${w(r.losses.walls)} + ${w(r.losses.win)} + ${w(r.losses.floor)} = ${w(trans)}. `
-    + `O chão usa a diferença para o solo, ${d1(dTg)} K, e não para o ar.`,
+    + (flat ? 'As paredes laterais e as lajes partilhadas têm fluxo nulo nesta hipótese.' : `O pavimento usa a diferença para o solo: ${d1(dTg)} K.`),
   E2: `ρ = 1,2 kg/m³ e c<sub>p</sub> = 1 005 J/kgK dão 1 206 J/m³K, ou 0,335 Wh/m³K. O cálculo usa o valor convencional 0,34 Wh/m³K: `
     + `0,34 × ${d2(state.ach)} × ${fmt(g.V, 0)} × ${d1(dT)} = ${w(r.losses.air)}.`,
   E3: `${fmt(state.tbShare * 100, 0)}% da transmissão, provisão para juntas sem cálculo de psi-values: ${w(r.losses.tb)}.`,
@@ -130,7 +125,7 @@ const notes = {
     + `Durante as 8 h, são ${fmt(peak8 / 1000, 1)} kW médios, contra ${kw(r.qNet)} em contínuo. Com h = 24 reduz-se a Φ<sub>H</sub> × 24/1 000 = ${kwh(r.eDay)}.`,
   E14: `${fmt(r.eGains, 0)} kWh de ganhos contra ${fmt(r.eSeasonGross, 0)} kWh de perdas: γ = ${d4(r.gamma)}.`,
   E15: `Factor de utilização dos ganhos da ISO 13790. Com a = ${d2(r.aCoef)} e γ = ${d4(r.gamma)}, η = ${d3(r.eta)}: numa casa que perde tanto, quase todo o ganho conta.`,
-  E16: `${fmt(r.UA, 1)} W/K × ${fmt(r.hdd, 0)} × 24 = ${fmt(r.eSeasonGross, 0)} kWh brutos. Ganhos utilizados: ${d3(r.eta)} × ${fmt(r.eGains, 0)} = ${fmt(r.eta * r.eGains, 0)} kWh. `
+  E16: `${fmt(r.UA, 1)} W/K × ${fmt(r.hdd, 0)} × 24 / 1 000 = ${fmt(r.eSeasonGross, 0)} kWh brutos. Ganhos utilizados: ${d3(r.eta)} × ${fmt(r.eGains, 0)} = ${fmt(r.eta * r.eGains, 0)} kWh. `
     + `Total ${fmt(r.eSeason, 0)} kWh = ${fmt(r.eSeasonM2, 0)} kWh/m².`,
   E17: `Com d = ${fmt(state.days, 0)} dias de época: ${fmt(state.hdd18, 0)} + (${fmt(tIn, autoDec(tIn))} − 18) × ${fmt(state.days, 0)} = ${fmt(s24.hdd, 0)} K·dia a 24 h. `
     + `A 8 h, a média de ${d1(e8.tAvg)} °C dá ${fmt(e8.hdd, 0)} K·dia.`,
@@ -144,29 +139,28 @@ Object.entries(notes).forEach(([id, html]) => {
 } else {
   // Verao: cada nota substitui os simbolos pelos numeros desta casa.
   const solWin = (g.winArea * COOL.solDay * COOL.shgc * state.shade * 1000) / 24;
-  const solRoof = g.footprint * state.uRoof * COOL.solRoof;
+  const solRoof = r.solRoof;
   const condRoof = r.losses.roof - solRoof;
   const condWin = r.losses.win - solWin;
   const cond = condRoof + r.losses.walls + condWin;
-  const Cg = g.footprint * state.uFloor;
+  const Cg = g.groundArea * state.uFloor;
   const dOut = tOut - tIn;
   const notesC = {
     C1: `${w(condRoof)} no telhado + ${w(r.losses.walls)} nas paredes + ${w(condWin)} nos vidros = ${w(cond)} de condução. `
-      + 'O sol entra à parte, em C3 e C4, e as pontes somam o mesmo 10% sobre esta parcela.',
+      + `Os ganhos solares entram em C3 e C4. As pontes térmicas acrescentam ${fmt(100 * state.tbShare)}% à condução.`,
     C2: `0,34 × ${d1(state.ach)} × ${fmt(g.V, 0)} × ${d1(dOut)} = ${w(r.losses.air)}. `
       + `É ar a entrar a ${fmt(tOut, autoDec(tOut))} °C, não a sair.`,
     C3: `${fmt(g.winArea, 1)} m² × ${d2(state.shgc)} × ${d1(COOL.solDay)} kWh/m² por dia × ${fmt(state.shade * 100, 0)}% × 1 000/24 = ${w(solWin)}. `
       + `O ${d2(state.shgc)} é a fracção da radiação que atravessa o vidro; num duplo com controlo solar desce a 0,45.`,
-    C4: `${fmt(g.footprint, 0)} m² × ${d2(state.uRoof)} × ${d1(COOL.solRoof)} K = ${w(solRoof)}. `
-      + `O telhado ao sol não está a ${fmt(tOut, autoDec(tOut))} °C: o excesso sol-ar põe-no perto dos ${fmt(tOut + COOL.solRoof, 0)}.`,
-    C5: `${fmt(g.footprint, 0)} × ${d2(state.uFloor)} × (${fmt(tIn, autoDec(tIn))} − ${fmt(state.tGround, 0)}) = ${w(-r.losses.floor)}. `
-      + 'É o único fluxo que ajuda: o solo a 14 °C absorve calor da casa todo o Verão.',
+    C4: flat ? 'Área de cobertura exposta do apartamento: 0 m². Ganhos solares pelo telhado: 0 W.'
+      : `${fmt(g.roofArea)} m² × ${d2(state.uRoof)} × ${d1(COOL.solRoof)} K = ${w(solRoof)} de ganho solar pelo telhado.`,
+    C5: flat ? 'Área de pavimento sobre o solo: 0 m². Transferência de calor para o solo: 0 W.'
+      : `${fmt(g.groundArea)} × ${d2(state.uFloor)} × (${fmt(tIn, autoDec(tIn))} − ${fmt(state.tGround)}) = ${w(-r.losses.floor)} para o solo.`,
     C6: `H = ${fmt(r.UA, 1)} W/K. ${fmt(r.UA, 1)} × (${d1(dOut)}) + ${w(solWin + solRoof)} de sol + ${w(r.gains)} de ganhos `
       + `− ${fmt(Cg, 1)} × ${d1(tIn - state.tGround)} = <b>${w(r.qNet)}</b>.`,
     C7: `(${fmt(r.UA, 1)} × ${d1(tOut)} + ${w(solWin + solRoof + r.gains)} + ${fmt(Cg, 1)} × ${fmt(state.tGround, 0)}) `
       + `/ (${fmt(r.UA, 1)} + ${fmt(Cg, 1)}) = <b>${d1(r.tEq)} °C</b>. Sem aparelho, a casa para aqui.`,
-    C8: `${w(r.qNet)} × 24 × ${COOL.days} / 1 000 = <b>${fmt(r.eSeason, 0)} kWh</b> por Verão, `
-      + `${fmt(r.eSeasonM2, 0)} kWh/m².`,
+    C8: `${kwh(r.eDay)} por dia × ${COOL.days} dias = <b>${fmt(r.eSeason)} kWh</b> por Verão (${fmt(r.eSeasonM2)} kWh/m²). O cálculo diário segue o horário escolhido: ${fmt(h)} h/dia.`,
     C9: `${fmt(r.eSeason, 0)} kWh / ${d2(r.costs[0].eff)} × ${d4(state.prices.el)} € = ${fmt(r.costs[0].eurSeason, 0)} €. `
       + 'O EER é o kWh de calor tirado por kWh comprado, o equivalente ao COP no Inverno.',
   };
@@ -252,7 +246,8 @@ $('#p-ladder').innerHTML = degrau < 1
 $('#p-bench').innerHTML =
   `O consumo médio de aquecimento em Portugal é 5% da necessidade teórica a 20 °C (Magalhães &amp; Leal, 2014). ` +
   `Os <b>${fmt(r.eSeasonM2, 0)} kWh/m²</b> desta página e os 192 kWh/m² que os autores calculam para o parque pertencem à mesma família de números. ` +
-  'A diferença vem de a casa-tipo ser unifamiliar, com quatro fachadas e telhado próprio.';
+  (flat ? 'O estudo cobre o parque nacional. Este apartamento tem duas fachadas exteriores e vizinhos em cima e em baixo.'
+    : 'O estudo cobre o parque nacional. Esta moradia tem quatro fachadas, cobertura e pavimento expostos.');
 } else {
   // Verao: a escada compara o conforto com a casa em queda livre.
   const cm = r.costs.find((c) => c.id === sys) || r.costs[0];
@@ -284,8 +279,7 @@ $('#p-bench').innerHTML =
     'A época são 120 dias, de Junho a Setembro, todos com a temperatura de referência.';
   $('#p-bench').innerHTML =
     `A mesma casa, a 20 °C no Inverno, pede <b>${fmt(heatRef.eSeason / 1000, 1)} MWh</b> por época: ` +
-    `<b>${fmt(ratio, 1)} vezes</b> o calor que precisa de perder no Verão. ` +
-    'Em Portugal o frio é a conta grande; o calor é sobretudo um problema de conforto e de picos de potência, não de energia anual.';
+    `<b>${fmt(ratio, 1)} vezes</b> a energia de arrefecimento deste cenário de Verão.`;
 }
 
 drawConfig($('#cfg'), state, sys);

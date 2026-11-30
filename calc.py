@@ -1,6 +1,6 @@
 """Modelo de perdas e custo de aquecimento - casa de partida portuguesa.
 
-T3 de 80 m2 uteis numa moradia de um piso, construcao anterior a 1990,
+T3 de 80 m2 uteis num apartamento de piso intermedio, anterior a 1990,
 2,5 ocupantes. 80 m2 e o limite inferior do escalao mais frequente do parque
 (80-99 m2, 19,6%, INE Censos 2021). Setpoint: 20 C, limite inferior da zona de conforto de
 inverno da ISO 7730 (20-24 C).
@@ -24,7 +24,6 @@ _D = FOOT / _W
 PERIM = 2 * (_W + _D)
 WINFRAC = 0.15
 A_WIN = WINFRAC * A
-A_WALL = PERIM * (H_M * FLOORS) - A_WIN
 V = A * H_M
 U_WALL, U_ROOF, U_FLOOR, U_WIN = 1.5, 2.0, 1.0, 5.0   # W/m2K, pre-1990 sem isolamento
 T_IN, T_OUT, T_GROUND = 20.0, 12.3, 14.0
@@ -54,17 +53,23 @@ T_SETBACK = 17.0                      # C, temperatura apos desligar
 HEAT_HRS = 24.0                       # h/dia com o sistema ligado
 
 
+def envelope_areas(win_m2=None, detached=False):
+    facade_area = (PERIM * FLOORS if detached else 2 * _W) * H_M
+    aw = min(facade_area, A_WIN if win_m2 is None else win_m2)
+    exposed_slab = FOOT if detached else 0.0
+    return facade_area - aw, aw, exposed_slab
+
+
 def load(T_in=T_IN, T_out=T_OUT, Uw=U_WALL, Ur=U_ROOF, Uf=U_FLOOR, Uwin=U_WIN, ach=ACH,
-         ach_mech=0.0, hrs=0.0, win_m2=None):
+         ach_mech=0.0, hrs=0.0, win_m2=None, detached=False):
     """Perdas brutas [W], sem ganhos internos.
 
     ach e a infiltracao natural; ach_mech e a ventilacao mecanica, da qual
     so a fraccao (1 - hrs) atravessa a envolvente como calor perdido.
     """
     d, df = T_in - T_out, T_in - T_GROUND
-    aw = A_WIN if win_m2 is None else win_m2
-    awall = PERIM * (H_M * FLOORS) - aw
-    trans = awall * Uw * d + FOOT * Ur * d + FOOT * Uf * df + aw * Uwin * d
+    awall, aw, exposed_slab = envelope_areas(win_m2, detached)
+    trans = awall * Uw * d + exposed_slab * Ur * d + exposed_slab * Uf * df + aw * Uwin * d
     ach_eff = ach + ach_mech * (1 - hrs)
     return trans * (1 + TB_SHARE) + 0.34 * ach_eff * V * d
 
@@ -75,11 +80,7 @@ def flat_loss(T_in=T_IN, Uw=U_WALL, Uwin=U_WIN, ach=ACH, win_m2=None):
     Sem telhado nem chao expostos; as paredes de meacao contam como
     adiabaticas. Serve so de comparacao com a casa isolada.
     """
-    d = T_in - T_OUT
-    aw = A_WIN if win_m2 is None else win_m2
-    facade = 2 * _W * H_M - aw
-    trans = facade * Uw * d + aw * Uwin * d
-    return trans * (1 + TB_SHARE) + 0.34 * ach * V * d
+    return load(T_in=T_in, Uw=Uw, Uwin=Uwin, ach=ach, win_m2=win_m2)
 
 
 # ---- arrefecimento ----------------------------------------------------------
@@ -95,7 +96,7 @@ AC_SHARE = 16.6                       # % dos alojamentos com AC, Censos 2021
 
 def cool_load(T_in=ISO_S_HIGH, T_out=COOL["t_out_ref"], Uw=U_WALL, Ur=U_ROOF, Uf=U_FLOOR,
               Uwin=U_WIN, ach=ACH, win_m2=None, shade=SHADE, shgc=COOL["shgc"], occ=OCC,
-              appl_wh=APPL_WH, appl_to_heat=APPL_TO_HEAT, tb=TB_SHARE):
+              appl_wh=APPL_WH, appl_to_heat=APPL_TO_HEAT, tb=TB_SHARE, detached=False):
     """Balanco de arrefecimento [W] a uma temperatura interior.
 
     Positivo entra em casa, negativo sai. Ao contrario do Inverno, o chao
@@ -103,10 +104,9 @@ def cool_load(T_in=ISO_S_HIGH, T_out=COOL["t_out_ref"], Uw=U_WALL, Ur=U_ROOF, Uf
     excesso sol-ar de 8 K, que e o que faz dos ultimos pisos fornos.
     """
     d_out, d_gnd = T_out - T_in, T_GROUND - T_in
-    aw = A_WIN if win_m2 is None else win_m2
-    awall = PERIM * (H_M * FLOORS) - aw
-    c_roof, c_wall, c_win = FOOT * Ur, awall * Uw, aw * Uwin
-    c_gnd, c_air = FOOT * Uf, 0.34 * ach * V
+    awall, aw, exposed_slab = envelope_areas(win_m2, detached)
+    c_roof, c_wall, c_win = exposed_slab * Ur, awall * Uw, aw * Uwin
+    c_gnd, c_air = exposed_slab * Uf, 0.34 * ach * V
     c_tb = tb * (c_roof + c_wall + c_win)
     H = c_roof + c_wall + c_win + c_tb + c_air
     sol_win = aw * COOL["sol_day"] * shgc * shade * 1000 / 24
@@ -169,16 +169,15 @@ Q = Q_GROSS - GAIN                    # potencia a fornecer, W
 E_DAY_GROSS = Q_GROSS * 24 / 1000
 E_DAY = Q * 24 / 1000                 # kWh/dia a fornecer, dia de projecto
 
-_t = (A_WALL * U_WALL * (T_IN - T_OUT) + FOOT * U_ROOF * (T_IN - T_OUT)
-      + FOOT * U_FLOOR * (T_IN - T_GROUND) + A_WIN * U_WIN * (T_IN - T_OUT))
+A_WALL, _, _EXPOSED_SLAB = envelope_areas()
 PARTS = {
-    "Telhado": FOOT * U_ROOF * (T_IN - T_OUT),
+    "Telhado": _EXPOSED_SLAB * U_ROOF * (T_IN - T_OUT),
     "Paredes": A_WALL * U_WALL * (T_IN - T_OUT),
     "Janelas": A_WIN * U_WIN * (T_IN - T_OUT),
-    "Chao": FOOT * U_FLOOR * (T_IN - T_GROUND),
-    "Ar que entra": 0.34 * ACH * V * (T_IN - T_OUT),
-    "Pontes termicas": TB_SHARE * _t,
+    "Chao": _EXPOSED_SLAB * U_FLOOR * (T_IN - T_GROUND),
 }
+PARTS["Pontes termicas"] = TB_SHARE * sum(PARTS.values())
+PARTS["Ar que entra"] = 0.34 * ACH * V * (T_IN - T_OUT)
 
 HDD18 = 1330                          # graus-dia base 18, perfil tipo Porto
 DAYS = 212
@@ -298,7 +297,7 @@ LIT = {
 
 
 def report():
-    print(f"Casa de partida: T3 {A:.0f} m2 uteis em {FLOORS} piso, "
+    print(f"Casa de partida: apartamento T3 de piso intermedio, {A:.0f} m2 uteis, "
           f"planta {_W:.2f} x {_D:.2f} m, {V:.0f} m3")
     print(f"Setpoint {T_IN:.0f} C = limite inferior da zona de conforto ISO 7730 "
           f"({ISO_LOW:.0f}-{ISO_HIGH:.0f} C)")
@@ -360,7 +359,7 @@ def report():
     base = Q
     for lab, kw in [("22 C", dict(T_in=22.0)),
                     ("24 C", dict(T_in=24.0)),
-                    ("telhado + vidro duplo", dict(Ur=0.25, Uwin=2.8)),
+                    ("vidro duplo", dict(Uwin=2.8)),
                     ("reabilitacao total", dict(Uw=0.5, Ur=0.25, Uf=0.5, Uwin=2.2, ach=0.5))]:
         q = load(**kw) - GAIN
         print(f"  {lab:24s} {q:6.0f} W  {100 * (q / base - 1):+.0f}%")
@@ -397,6 +396,7 @@ def fixture():
             "hp": reab_e * P_EL / 3.5,
         },
         "frio": {"qGross": load(T_out=0.0)},
+        "moradia": {"qGross": load(detached=True), "veraoQNet": cool_load(detached=True)["q_net"]},
         "med": {
             "qNet": med["q"], "eSeason": med["e"],
             "degrau": _SEASON["e"] - med["e"],

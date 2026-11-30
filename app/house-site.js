@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { group, mat, mesh, skin } from './house-mesh.js?v=2f0b58436a';
-import { media } from './house-materials.js?v=2f0b58436a';
+import { group, mat, mesh, skin } from './house-mesh.js?v=21bb07ae4e';
+import { media } from './house-materials.js?v=21bb07ae4e';
 
 function randomSource() {
   let seed = 21741;
@@ -117,6 +117,7 @@ export function buildSite(scene, m, {w,d}, models) {
   }
   plantTrees(surroundings,models);
   return {
+    root: ground,
     setView(view) { surroundings.visible = view !== 'layers'; },
     resize(x,z) { porch.scale.set(x,1,z); surroundings.scale.set(Math.max(1,x),1,Math.max(1,z)); },
     lighting(summer) { m.grass.color.setHex(summer ? 0xf1d69a : 0xb8c6a3); },

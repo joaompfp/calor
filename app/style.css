@@ -583,3 +583,5 @@ body.past .minibar{transform:translateY(0)}
 .season-top{display:inline-grid;grid-template-columns:auto auto;margin:18px 0 0;border:1px solid var(--ink)}
 .season-top button{padding:7px 18px;font-size:.86rem}
 .season-top[hidden]{display:none}
+/* O corte 2D e o volume de controlo seguem o tipo de casa. */
+[data-dwelling="flat"] > .cut-house, [data-dwelling="house"] > .cut-flat { display: none; }

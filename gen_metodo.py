@@ -30,14 +30,14 @@ EQS = [
     ("E6", r"\Phi_H=\Phi_L-\Phi_g"),
     ("E7", r"H=\Phi_L/\Delta\theta"),
     ("E8", r"C_m=\frac{c_m\,A_f}{3{,}6\times10^{6}}"),
-    ("E9", r"\tau=C_m/H"),
+    ("E9", r"\tau=1000\,C_m/H"),
     ("E10", r"\theta_i(t)=\theta_e+(\theta_{i0}-\theta_e)\,e^{-t/\tau}"),
     ("E11", r"\theta_{min}=\theta_e+(\theta_i-\theta_e)\,e^{-(24-h)/\tau}"),
     ("E12", r"\theta_{avg}=\left[\theta_e+(\theta_i-\theta_e)\frac{\tau}{L}\left(1-e^{-L/\tau}\right)\right]\frac{L}{24}+\theta_i\frac{h}{24}"),
-    ("E13", r"Q_{H,dia}=H\,(\theta_{avg}-\theta_e)\times24-Q_g"),
+    ("E13", r"Q_{H,dia}=\frac{H\,(\theta_{avg}-\theta_e)\times24}{1000}-Q_g"),
     ("E14", r"\gamma=Q_g/Q_L"),
     ("E15", r"\eta=\frac{1-\gamma^{a}}{1-\gamma^{a+1}}\quad a=1+\tau/15"),
-    ("E16", r"Q_H=H\cdot HDD\cdot24-\eta\,Q_g"),
+    ("E16", r"Q_H=\frac{H\cdot HDD\cdot24}{1000}-\eta\,Q_g"),
     ("E17", r"HDD_T=HDD_{18}+(\theta_{avg}-18)\,d"),
     ("E18", r"C=\frac{Q_{util}}{\eta_{sist}}\,p"),
 ]
@@ -52,7 +52,7 @@ COOL_EQS = [
     ("C5", r"\Phi_{ch}=A_p\,U_p\,(\theta_i-\theta_g)"),
     ("C6", r"\Phi_{ac}=H\,(\theta_e-\theta_i)+\Phi_{sol}+\Phi_g-C_g\,(\theta_i-\theta_g)"),
     ("C7", r"\theta_{eq}=\frac{H\,\theta_e+\Phi_{sol}+\Phi_g+C_g\,\theta_g}{H+C_g}"),
-    ("C8", r"Q_{Verao}=\Phi_{ac}\times24\times d"),
+    ("C8", r"Q_{Verao}=Q_{ac,\,dia}\,d"),
     ("C9", r"C=\frac{Q}{EER}\,p"),
 ]
 COOL_HTML = katex([e[1] for e in COOL_EQS])
@@ -93,14 +93,14 @@ SYM_ROWS = "\n".join(
 # Cada valor depende do estado e leva a chave que o metodo.js preenche.
 CASA_ROWS = [
     ("Área útil", '<span data-v="area"></span> m²',
-     "O escalão 80–99 m² é o mais frequente do parque (19,6%); 40,1% dos alojamentos têm entre 50 e 99 m². A média nacional, 112,4 m², é puxada pelas casas grandes. O caso de partida é o limite de baixo do escalão mais comum.",
+     "Os Censos colocam 51,9% dos alojamentos familiares clássicos entre 60 e 119 m². Os 80 m² são a área útil escolhida para o apartamento de partida.",
      "INE, Censos 2021"),
     ("Tipologia", "T3",
-     "Quatro divisões é o escalão de 30,3% do parque e cinco divisões, 31,3%. Um T3 tem três quartos e uma sala.",
+     "A planta de referência é de um T3: três quartos, sala, cozinha separada, casa de banho e corredor. Nos Censos predominam alojamentos de quatro ou cinco divisões.",
      "INE, Censos 2021"),
-    ("Edifício", "unifamiliar, 1 piso",
-     "83,7% dos edifícios têm um ou dois pisos e 86,7% têm um só alojamento. Um T3 de 80 m² ocupa um piso; a casa isolada perde nas seis faces, o caso mais exigente.",
-     "INE, Censos 2021"),
+    ("Tipo de casa", '<span data-v="dwelling">Apartamento (piso intermédio)</span>',
+     "Em 2024, 49% das pessoas em Portugal viviam em apartamentos e 51% em moradias. O piso intermédio e as duas fachadas são hipóteses do cenário.",
+     "Eurostat, EU-SILC 2024"),
     ("Ocupantes", '<span data-v="occ"></span>',
      "10,34 milhões de pessoas em 4,14 milhões de alojamentos ocupados.",
      "INE, Censos 2021"),
@@ -110,11 +110,11 @@ CASA_ROWS = [
     ("Paredes", 'U <span data-v="uWall"></span> W/m²K',
      "Tijolo duplo com caixa de ar e reboco, sem isolamento.",
      "valor típico, EN ISO 6946"),
-    ("Telhado", 'U <span data-v="uRoof"></span> W/m²K',
-     "Laje inclinada com telha, sem isolamento.",
+    ("Telhado", '<span data-v="uRoof"></span>',
+     "Na moradia, laje inclinada com telha. No apartamento, a laje superior é partilhada.",
      "valor típico"),
-    ("Pavimento", 'U <span data-v="uFloor"></span> W/m²K',
-     "Laje sobre solo.",
+    ("Pavimento", '<span data-v="uFloor"></span>',
+     "Na moradia, laje sobre o solo. No apartamento, a laje inferior é partilhada.",
      "valor típico"),
     ("Janelas", '<span data-v="winTxt"></span>',
      "Vidro simples em caixilho de alumínio. 60% do parque tem vidro simples, num inquérito sem representatividade estatística.",
@@ -128,8 +128,8 @@ CASA_ROWS = [
     ("Temperatura exterior", '<span data-v="tOut"></span> °C',
      "Normal de referência do IPMA para Portugal continental, 1991-2020: o ponto de partida, não a ponta de frio.",
      "IPMA"),
-    ("Temperatura do solo", '<span data-v="tGround"></span> °C',
-     "Valor de inverno para solo a pouca profundidade.",
+    ("Temperatura do solo", '<span data-v="tGround"></span>',
+     "Temperatura estimada a pouca profundidade, usada para a moradia.",
      "valor típico"),
 ]
 
@@ -147,6 +147,10 @@ CASA_TBL = "\n".join(
 
 
 REFS = [
+    ("Eurostat, <i>ilc_lvho01</i>: população por tipo de habitação (Portugal, 2024).",
+     "https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho01/default/table"),
+    ("INE, <i>O que nos dizem os Censos sobre a habitação</i> (2023).",
+     "https://www.ine.pt/ngt_server/attachfileu.jsp?look_parentBoui=597930440&att_display=n&att_download=y"),
     ("INE, <i>Censos 2021. O parque habitacional: análise e evolução 2011-2021</i> (2024).",
      "https://www.ine.pt/ngt_server/attachfileu.jsp?look_parentBoui=665568526"),
     ("INE, <i>Censos 2021, Quadro 3.07</i> (área útil) e <i>Quadro 3.03</i> (sistema de aquecimento).",
@@ -236,15 +240,15 @@ HTML = f"""<!DOCTYPE html>
 
     <section>
       <h2><span>01</span> Casa de partida</h2>
-      <p>O caso base é uma habitação típica do parque português, dentro do que os dados oficiais permitem fixar. Cada valor tem uma razão e uma fonte; onde não há estatística, o valor é típico de construção e está assinalado como tal.</p>
+      <p>O cenário de partida é um apartamento T3 de 80 m² em piso intermédio. A tabela mostra a configuração escolhida na calculadora e a origem dos valores de referência.</p>
       <div class="tblwrap">
         <table class="tbl">
           <tr><th>Parâmetro</th><th class="r">Valor</th><th>Porquê e fonte</th></tr>
           {CASA_TBL}
         </table>
       </div>
-      <p id="p-flat">Duas escolhas precisam de justificação. A primeira é a casa unifamiliar de um piso.</p>
-      <p id="p-cold">A segunda é a temperatura exterior.</p>
+      <p id="p-flat">O apartamento troca calor com o exterior pelas fachadas, vãos e renovação de ar.</p>
+      <p id="p-cold"></p>
       <p>As casas-tipo da calculadora usam estes parâmetros com as variações que existem no parque: área e ocupantes, vidro duplo com caldeira a gás, recuperador de lenha e construção posterior a 2006 com bomba de calor. Todas são avaliadas à mesma temperatura, para que a diferença entre elas venha só da casa e do sistema.</p>
     </section>
 
@@ -252,8 +256,8 @@ HTML = f"""<!DOCTYPE html>
       <h2><span>02</span> Volume de controlo</h2>
       <p id="p-air">O sistema é o ar dentro da casa.</p>
       <figure>
-        <svg viewBox="40 40 840 590" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Volume de controlo da casa em corte, com seis fluxos de perda">{METODO_SVG}</svg>
-        <figcaption>A linha a tracejado é a fronteira do volume de controlo. As setas representam o calor que a atravessa, sempre do quente para o frio. O ar interior guarda pouco; quem guarda calor é a massa das paredes.</figcaption>
+        <svg id="methodDiagram" data-dwelling="flat" viewBox="40 40 840 590" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Volume de controlo do apartamento em corte">{METODO_SVG}</svg>
+        <figcaption>A linha a tracejado delimita o volume de controlo. As setas mostram as saídas de calor em condições de Inverno.</figcaption>
       </figure>
       <p>As grandezas usadas no resto da página:</p>
       <div class="tblwrap">
@@ -267,7 +271,7 @@ HTML = f"""<!DOCTYPE html>
 
     <section id="sec-cool" hidden>
       <h2><span>03</span> Equações de Verão</h2>
-      <p>Com a rua mais quente do que a casa, o sinal inverte-se: o que entra é a carga. A condução e a ventilação passam a somar, o sol entra pelos vãos e pela cobertura, e o chão é o único elemento que alivia. O formalismo é o mesmo; muda quem joga a favor.</p>
+      <p>A carga de arrefecimento inclui o calor que entra pela envolvente, a renovação de ar, o sol e os ganhos internos. As parcelas do telhado e do solo só se aplicam à moradia.</p>
       <div class="eqlist">
         {COOL_BLOCK}
       </div>
@@ -286,7 +290,7 @@ HTML = f"""<!DOCTYPE html>
       <p id="p-hdd1">Os graus-dia somam, ao longo dos dias da época, quanto a temperatura média ficou abaixo da base.</p>
       <p id="p-hdd2">Subir o setpoint não acrescenta dias: acrescenta kelvin a cada dia.</p>
       <p id="p-hdd3">Aquecer só parte do dia baixa a temperatura média e, com ela, a base dos graus-dia.</p>
-      <p class="small">Ao usar a mesma condutância para a época inteira, o chão é tratado como se fosse movido pela diferença de ar. Nos dias amenos isso sobrestima a perda do chão, nos dias frios subestima. O erro é pequeno e de sinal incerto, e fica assumido em vez de escondido.</p>
+      <p class="small" id="season-ground" hidden>Na moradia, a estimativa sazonal aplica ao chão a mesma variação de temperatura exterior que ao resto da envolvente. É uma aproximação: no cálculo diário, o chão troca calor com o solo.</p>
     </section>
 
     <section>
@@ -309,7 +313,7 @@ HTML = f"""<!DOCTYPE html>
         <li id="lim-sol"><b>Sem sol.</b> Não há ganhos solares. Numa casa com boa exposição a sul, a época fica mais barata do que o modelo diz.</li>
         <li id="lim-cool" hidden><b>Sol a mais.</b> No Verão o modelo assume 3,0 kWh/m² por dia num plano vertical, média das quatro orientações e de Junho a Setembro (PVGIS), e um factor solar de 0,85 para vidro simples, sem protecção. Uma janela a oeste sem toldo recebe mais do que a média, a norte muito menos. O excesso sol-ar do telhado entra como 8 K fixos, média do dia.</li>
         <li><b>U típicos.</b> As transmitâncias são de construção sem isolamento, não medidas. Numa casa concreta, a termografia e um teste de porta fechada dizem o que é preciso mudar.</li>
-        <li><b>Uma condutância para a época.</b> O chão é movido pela diferença de ar em vez da do solo.</li>
+        <li id="lim-neighbours"><b>Temperatura dos vizinhos.</b> Se as fracções ou espaços comuns estiverem mais frios, o apartamento pode perder calor por paredes e lajes partilhadas.</li>
         <li><b>Inverno de referência.</b> <span data-v="hdd"></span> graus-dia base 18 e <span data-v="days"></span> dias. Num Inverno mais frio, como o de Bragança, o total sobe para 2 000.</li>
       </ul>
       <p id="p-ladder-lead">Os 14,9 °C medidos são uma média dos quartos, não um termostato. Para os comparar com o mínimo de conforto, a casa é mantida uniformemente às duas temperaturas, com a mesma envolvente e os mesmos ganhos.</p>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quanto custa aquecer e arrefecer uma casa em Portugal</title>
-<meta name="description" content="Calculadora de conforto térmico: perdas, défice e custo de aquecer ou arrefecer uma casa portuguesa sem isolamento. T3 de 80 m² num piso, sete fontes de calor e ar condicionado. Muda a temperatura, a envolvente e os preços.">
+<meta name="description" content="Calculadora de conforto térmico: perdas, défice e custo de aquecer ou arrefecer uma casa portuguesa sem isolamento. Apartamento T3 de 80 m² ou moradia isolada, sete fontes de calor e ar condicionado. Muda a temperatura, a envolvente e os preços.">
 <link rel="canonical" href="https://joao.date/calor/">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16x16.png">
@@ -12,23 +12,53 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/calor/style.css?v=2f0b58436a">
+<link rel="stylesheet" href="/calor/style.css?v=21bb07ae4e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/calor/lab.css?v=2f0b58436a">
+<link rel="stylesheet" href="/calor/lab.css?v=21bb07ae4e">
 </head>
 <body class="lab">
 <main id="main">
   <section class="lab-stage" id="capa" aria-labelledby="labTitle">
     <figure class="capa-house" id="houseFigure" data-view="2d">
       <div class="model-frame" id="modelFrame">
-        <div id="modelCanvas" class="model-canvas" role="img" aria-label="Moradia em 3D. Arrasta para rodar." hidden></div>
+        <div id="modelCanvas" class="model-canvas" role="img" aria-label="Apartamento em 3D. Arrasta para rodar." hidden></div>
         <div id="modelBadges" class="model-badges" aria-hidden="true" hidden></div>
+        <div id="modelRoomPins" class="model-badges" aria-hidden="true" hidden></div>
         <div id="modelDevicePins" class="model-badges device-pins" aria-hidden="true" hidden></div>
         <div id="modelLayerPins" class="model-badges layer-pins" aria-hidden="true" hidden></div>
         <!-- CASA:INICIO -->
-        <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte da moradia com os fluxos de calor">
+        <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" data-dwelling="flat" role="img" aria-label="Corte do apartamento com os fluxos de calor">
           <defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
-<rect x="60" y="470.0" width="780" height="46" fill="url(#soil)" opacity="0.5"/>
+<g class="cut-flat"><rect x="250.0" y="155.0" width="480.0" height="395.0" fill="#e6e2d9" stroke="#1a1a1a" stroke-width="1.5"/>
+<rect x="267.0" y="165.0" width="446.0" height="97.0" fill="#dddcd2" stroke="#c0b9aa" stroke-width="1.1"/>
+<rect x="295.0" y="186.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<rect x="631.0" y="186.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<text x="490" y="218" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" fill="#4c4f47">Apartamento vizinho</text>
+<rect x="267.0" y="435.0" width="446.0" height="97.0" fill="#dddcd2" stroke="#c0b9aa" stroke-width="1.1"/>
+<rect x="295.0" y="456.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<rect x="631.0" y="456.0" width="57.0" height="49.0" fill="#bac8c8" stroke="#9daaa7" stroke-width="1.2"/>
+<text x="490" y="488" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" fill="#4c4f47">Apartamento vizinho</text>
+<rect x="250.0" y="278.0" width="480.0" height="153.0" fill="#FBF3E0" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="224.0" y="269.0" width="516.0" height="12.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.7"/>
+<rect x="224.0" y="269.0" width="516.0" height="12.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="224.0" y="430.0" width="516.0" height="12.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.7"/>
+<rect x="224.0" y="430.0" width="516.0" height="12.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="250.0" y="281.0" width="18.0" height="28.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="250.0" y="281.0" width="18.0" height="28.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="250.0" y="377.0" width="18.0" height="53.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="250.0" y="377.0" width="18.0" height="53.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="249.0" y="310.0" width="20.0" height="66.0" fill="#C3DADF" stroke="#1a1a1a" stroke-width="1.3"/>
+<line x1="259.0" y1="312.0" x2="259.0" y2="375.0" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="712.0" y="281.0" width="18.0" height="28.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="712.0" y="281.0" width="18.0" height="28.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="712.0" y="377.0" width="18.0" height="53.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="712.0" y="377.0" width="18.0" height="53.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
+<rect x="711.0" y="310.0" width="20.0" height="66.0" fill="#C3DADF" stroke="#1a1a1a" stroke-width="1.3"/>
+<line x1="721.0" y1="312.0" x2="721.0" y2="375.0" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="445.0" y="402.0" width="93.0" height="26.0" fill="#D8C6A2" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="449.0" y="387.0" width="86.0" height="17.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2"/>
+<rect x="444.0" y="382.0" width="11.0" height="46.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2"/></g>
+<g class="cut-house"><rect x="60" y="470.0" width="780" height="46" fill="url(#soil)" opacity="0.5"/>
 <line x1="60.0" y1="470.0" x2="840.0" y2="470.0" stroke="#1a1a1a" stroke-width="2.6"/>
 <rect x="250.0" y="470.0" width="480.0" height="14.0" fill="#F1E7D0" stroke="#1a1a1a" stroke-width="2.2"/>
 <rect x="250.0" y="470.0" width="480.0" height="14.0" fill="url(#cut)" stroke="none" stroke-width="0"/>
@@ -71,7 +101,7 @@
 <rect x="500.0" y="424.0" width="74.0" height="6.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.8"/>
 <rect x="508.0" y="430.0" width="5.0" height="40.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.4"/>
 <rect x="561.0" y="430.0" width="5.0" height="40.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.4"/>
-<rect x="420.0" y="448.0" width="120.0" height="4.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2" opacity="0.5"/>
+<rect x="420.0" y="448.0" width="120.0" height="4.0" fill="#C0A87C" stroke="#1a1a1a" stroke-width="1.2" opacity="0.5"/></g>
 <text id="tIn" x="330" y="362" font-family="Inter, sans-serif" font-size="27" font-weight="700" fill="#b3312d">20 °C</text>
 <text x="330" y="383" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#5A5550">ar interior</text>
 <text id="tOut" x="96" y="250" font-family="Inter, sans-serif" font-size="17" font-weight="700" fill="#1a1a1a">12,3 °C na rua</text>
@@ -82,8 +112,8 @@
       </div>
       <div class="model-tools" id="modelTools" hidden>
         <div class="view-choices" role="group" aria-label="Vista da casa">
-          <button type="button" data-view="whole" aria-pressed="true">Exterior</button>
-          <button type="button" data-view="cut" aria-pressed="false">Interior</button>
+          <button type="button" data-view="whole" aria-pressed="false">Exterior</button>
+          <button type="button" data-view="cut" aria-pressed="true">Interior</button>
           <button type="button" data-view="layers" aria-pressed="false" aria-controls="modelCompare modelLayers">Camadas</button>
           <button type="button" data-view="device" aria-pressed="false" aria-controls="modelEquipment">Aparelho</button>
         </div>
@@ -141,7 +171,7 @@
       </div>
       <div class="lab-intro">
         <h1 id="labTitle">Quanto custa ter conforto térmico?</h1>
-        <p class="scene-facts"><span id="stageArea">80 m²</span><span><b id="sceneIn">20 °C</b> dentro</span><span><b id="sceneOut">12,3 °C</b> fora</span></p>
+        <p class="scene-facts"><span><b id="sceneDwelling">Apartamento</b> · <span id="stageArea">80 m²</span></span><span><b id="sceneIn">20 °C</b> dentro</span><span><b id="sceneOut">12,3 °C</b> fora</span></p>
         <div class="season" role="group" aria-label="Estação do ano" id="seasonTop">
           <button type="button" data-season="heat" aria-pressed="true">Inverno</button>
           <button type="button" data-season="cool" aria-pressed="false">Verão</button>
@@ -150,7 +180,7 @@
     </header>
     <div class="scene-cost">
       <p id="monthlyLabel">Custo estimado de aquecimento</p>
-      <div class="panel-price"><b id="eurMonth">549</b> <span>€/mês</span></div>
+      <div class="panel-price"><b id="eurMonth"></b> <span>€/mês</span></div>
       <a id="jumpResults" href="#resultados">Ver consumo e défice <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></a>
     </div>
   </section>
@@ -171,6 +201,14 @@
     </div>
     <div class="dock-panes" id="dockPanes">
       <section class="dock-pane" id="pane-casa" role="tabpanel" aria-labelledby="tab-casa">
+        <div class="dwelling-control">
+          <label for="dwelling">Tipo de casa</label>
+          <select id="dwelling" aria-describedby="dwellingHint">
+            <option value="flat">Apartamento (piso intermédio)</option>
+            <option value="house">Moradia isolada</option>
+          </select>
+          <p id="dwellingHint">Duas fachadas exteriores e vizinhos em cima e em baixo.</p>
+        </div>
         <div id="ctls-casa"></div>
         <details class="lab-detail"><summary>Ocupação e janelas</summary><div id="ctls-casa-extra"></div></details>
       </section>
@@ -180,6 +218,7 @@
           <button type="button" data-preset="meio">Telhado e vidros</button>
           <button type="button" data-preset="reab">Reabilitação</button>
         </div>
+        <p id="envBoundary" class="dock-note">No apartamento, contam as janelas e as paredes das duas fachadas.</p>
         <div id="ctls-shade"></div>
         <details class="lab-detail"><summary>Valores de isolamento e ventilação</summary>
           <p class="dock-note" id="uNote"></p>
@@ -212,10 +251,10 @@
     <p id="deck"></p>
     <p class="hero-note" id="avgNote" hidden></p>
     <ul class="stats">
-      <li><span class="k" id="qLabel">Potência a fornecer</span><span class="v"><b id="qNet">3,62</b> kW</span></li>
-      <li><span class="k" id="sDayK">Por dia</span><span class="v"><b id="eDay">86,9</b> kWh · <b id="eurDay">18,29</b> €</span></li>
-      <li><span class="k" id="sSeasonK">Época de aquecimento</span><span class="v"><b id="eSeason">19,9</b> MWh · <b id="eurSeason">4 182</b> €</span></li>
-      <li><span class="k" id="sM2K">Por m² na época</span><span class="v"><b id="eM2">248</b> kWh</span></li>
+      <li><span class="k" id="qLabel">Potência a fornecer</span><span class="v"><b id="qNet"></b> kW</span></li>
+      <li><span class="k" id="sDayK">Por dia</span><span class="v"><b id="eDay"></b> kWh · <b id="eurDay"></b> €</span></li>
+      <li><span class="k" id="sSeasonK">Época de aquecimento</span><span class="v"><b id="eSeason"></b> MWh · <b id="eurSeason"></b> €</span></li>
+      <li><span class="k" id="sM2K">Por m² na época</span><span class="v"><b id="eM2"></b> kWh</span></li>
     </ul>
   <details class="lab-detail" open><summary>Défice de conforto</summary>
 <section class="real" id="sec-real" aria-labelledby="real-h">
@@ -225,9 +264,9 @@
     <div class="ledger" id="ledger">
       <div class="lg">
         <span class="lg-k" id="lgK1">A casa pede</span>
-        <b id="lgNeed">19 900</b>
+        <b id="lgNeed"></b>
         <span class="lg-u" id="lgU1">kWh por época</span>
-        <small id="lgNeedEur">4 182 €</small>
+        <small id="lgNeedEur"></small>
       </div>
       <div class="lg-op" id="lgOp1" aria-hidden="true">−</div>
       <div class="lg">
@@ -239,9 +278,9 @@
       <div class="lg-op" id="lgOp2" aria-hidden="true">=</div>
       <div class="lg is-def">
         <span class="lg-k" id="lgK3">Défice</span>
-        <b id="lgGap">18 500</b>
+        <b id="lgGap"></b>
         <span class="lg-u" id="lgU3">kWh por época</span>
-        <small id="lgGapEur">3 881 €</small>
+        <small id="lgGapEur"></small>
       </div>
     </div>
     <p class="def-note" id="defNote"></p>
@@ -313,7 +352,7 @@
       <div class="thead" id="typesHead"><span>Casa</span><span id="typesH2">Aquecimento</span><span class="r">Potência</span><span class="r">Dia</span><span class="r">Mês</span><span></span></div>
       <div id="typeList"></div>
     </div>
-    <p class="types-note" id="typesNote">30,2% dos alojamentos não usam aquecimento (Censos 2021; mede o uso declarado, não o equipamento). Nesses, a conta é zero e a casa fica pelos 15 a 17 °C medidos. Num apartamento de piso intermédio, com duas fachadas e sem telhado nem chão expostos, a perda cai <span id="flatNote">64</span>%.</p>
+    <p class="types-note" id="typesNote">30,2% dos alojamentos declaram não usar aquecimento (Censos 2021).</p>
   </section>
 </details>
 
@@ -327,7 +366,7 @@
     <div class="hyps">
       <div>
         <div class="k">Casa de partida</div>
-        <p id="hyp1">T3 de 80 m² num piso, construção anterior a 1990, 2,5 ocupantes. É o limite de baixo do escalão mais frequente do parque, 80 a 99 m² (19,6%, INE Censos 2021); 40,1% dos alojamentos têm entre 50 e 99 m².</p>
+        <p id="hyp1">Apartamento T3 de piso intermédio. Planta de referência: 80 m².</p>
       </div>
       <div>
         <div class="k">Ganhos e inércia</div>
@@ -413,6 +452,6 @@
   </div>
 </main>
 <noscript><p class="noscript">Activa o JavaScript para configurar a casa e calcular os custos.</p></noscript>
-<script type="module" src="/calor/app.js?v=2f0b58436a"></script>
+<script type="module" src="/calor/app.js?v=21bb07ae4e"></script>
 </body>
 </html>

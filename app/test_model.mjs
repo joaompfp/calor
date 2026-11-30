@@ -1,5 +1,6 @@
 // Paridade com calc.py. As expectativas vem de app/expected.json, escrito por
 // `python3 calc.py --fixture`. Correr: node app/test_model.mjs
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULTS, compute, withPreset } from './model.js';
 
@@ -11,6 +12,16 @@ const near = (a, b, tol, label) => {
 };
 
 const r = compute(DEFAULTS);
+const house = { ...DEFAULTS, dwelling: 'house' };
+near(compute(house).qGross, exp.moradia.qGross, 0.01, 'moradia inverno W');
+near(compute({ ...house, tIn: 26, tOut: 28.8 }).qNet, exp.moradia.veraoQNet, 0.01, 'moradia verão W');
+assert.equal(r.geom.facadeLength, 2 * r.geom.w);
+assert.equal(r.geom.roofArea, 0);
+assert.equal(r.geom.groundArea, 0);
+assert.equal(r.losses.roof, 0);
+assert.equal(r.losses.floor, 0);
+assert.equal(compute({ ...DEFAULTS, uFloor: 6, uRoof: 6 }).eSeason, r.eSeason);
+assert.equal(compute({ ...DEFAULTS, area: 20, winM2: 60 }).geom.wallArea, 0);
 near(r.geom.footprint, exp.base.footprint, 0.01, 'planta m2');
 near(r.qGross, exp.base.qGross, 0.5, 'perdas brutas W');
 near(r.gains, exp.base.gains, 0.01, 'ganhos W');
@@ -59,6 +70,8 @@ near(cool.eDay, exp.cool.eDay, 0.01, 'verao kWh/dia');
 near(cool.eSeason, exp.cool.eSeason, 5, 'verao kWh/epoca');
 near(cool.tEq, exp.cool.tEq, 0.01, 'verao temperatura de equilibrio');
 near(cool.qPeak, exp.cool.qPeak, 0.001, 'verao potencia de pico kW');
+assert.equal(cool.solRoof, 0);
+assert.equal(cool.losses.floor, 0);
 const byCool = Object.fromEntries(cool.costs.map((c) => [c.id, c.eurDay]));
 for (const k of ['ac', 'hp', 'old']) near(byCool[k], exp.cool[k], 0.01, `verao ${k} EUR/dia`);
 

@@ -1,5 +1,5 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { mat } from './house-mesh.js?v=2f0b58436a';
+import { mat } from './house-mesh.js?v=21bb07ae4e';
 
 export const media = (name) => new URL(`./media/casa/${name}`, import.meta.url).href;
 export const OCHRE = 0xc08a3a, BRICK = 0x985841;

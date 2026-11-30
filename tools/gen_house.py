@@ -131,8 +131,34 @@ def labels_temp(with_ids=True):
     return o
 
 
+def flat_shell():
+    o = [rect(250, 155, 480, 395, "#e6e2d9", sw=1.5)]
+    for top in (165, 435):
+        o.append(rect(267, top, 446, 97, "#dddcd2", sw=1.1, stroke="#c0b9aa"))
+        for x in (295, 631):
+            o.append(rect(x, top + 21, 57, 49, "#bac8c8", sw=1.2, stroke="#9daaa7"))
+        o.append(f'<text x="490" y="{top+53}" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" fill="#4c4f47">Apartamento vizinho</text>')
+    o.append(rect(250, 278, 480, 153, CREAM, sw=1.2))
+    for y in (269, 430):
+        o.append(rect(224, y, 516, 12, CREAM_D, sw=1.7))
+        o.append(rect(224, y, 516, 12, "url(#cut)", sw=0, stroke="none"))
+    for x in (250, 712):
+        for start, end in ((281, 309), (377, 430)):
+            o.append(rect(x, start, 18, end-start, CREAM_D, sw=1.6))
+            o.append(rect(x, start, 18, end-start, "url(#cut)", sw=0, stroke="none"))
+        o.append(rect(x-1, 310, 20, 66, GLASS, sw=1.3))
+        o.append(line(x+9, 312, x+9, 375, sw=1.2))
+    o.append(rect(445, 402, 93, 26, WOOD, sw=1.2))
+    o.append(rect(449, 387, 86, 17, WOOD_D, sw=1.2))
+    o.append(rect(444, 382, 11, 46, WOOD_D, sw=1.2))
+    return o
+
+
 def svg_house():
-    return "\n".join([DEFS] + shell() + interior() + labels_temp())
+    flat = '\n'.join(flat_shell())
+    detached = '\n'.join(shell() + interior())
+    return "\n".join([DEFS, f'<g class="cut-flat">{flat}</g>',
+                      f'<g class="cut-house">{detached}</g>', *labels_temp()])
 
 
 PHI = {"roof": "telhado", "walls": "paredes", "win": "janelas",
@@ -149,9 +175,18 @@ EL = {
 }
 
 
-def svg_metodo():
-    o = [DEFS] + shell()
-    for k, e in EL.items():
+FLAT_EL = {
+    "walls": dict(num=2, a=(250, 397), b=(186, 397), badge=(155, 397), t=(125, 385)),
+    "win": dict(num=3, a=(730, 341), b=(789, 341), badge=(815, 341), t=(810, 319)),
+    "air": dict(num=5, a=(250, 341), b=(182, 341), badge=(152, 341), t=(127, 317), wave=True),
+    "tb": dict(num=6, a=(733, 433), b=(786, 461), badge=(813, 475), t=(805, 482)),
+}
+
+
+def svg_metodo(flat=False):
+    o = flat_shell() if flat else shell()
+    anchors = FLAT_EL if flat else EL
+    for k, e in anchors.items():
         x1, y1 = e["a"]
         x2, y2 = e["b"]
         dx, dy = x2 - x1, y2 - y1
@@ -169,25 +204,32 @@ def svg_metodo():
                  f'fill="{RED}">Φ {PHI[k]}</text>')
     # fronteira do volume de controlo
     m = 10
-    o.append(rect(LEFT + WALL + m, TOP + m, RIGHT - LEFT - 2 * WALL - 2 * m,
-                  GROUND - TOP - 2 * m, "none", sw=1.7, stroke=RED,
+    top, bottom = (281, 430) if flat else (TOP, GROUND)
+    o.append(rect(LEFT + WALL + m, top + m, RIGHT - LEFT - 2 * WALL - 2 * m,
+                  bottom - top - 2 * m, "none", sw=1.7, stroke=RED,
                   extra=' stroke-dasharray="8 6"'))
-    o += labels_temp(with_ids=True)
     return "\n".join(o)
 
 
+def method_diagram():
+    flat, detached = svg_metodo(True), svg_metodo()
+    return "\n".join([DEFS, f'<g class="cut-flat">{flat}</g>',
+                      f'<g class="cut-house">{detached}</g>', *labels_temp()])
+
+
 js = ("// Gerado por tools/gen_house.py. Nao editar a mao.\n"
-      "export const EL = " + json.dumps(EL, ensure_ascii=False, indent=2) + ";\n")
+      "export const EL = " + json.dumps(EL, ensure_ascii=False, indent=2) + ";\n"
+      "export const FLAT_EL = " + json.dumps(FLAT_EL, ensure_ascii=False, indent=2) + ";\n")
 
 (APP / "house.svg").write_text(svg_house(), encoding="utf-8")
-(APP / "house-metodo.svg").write_text(svg_metodo(), encoding="utf-8")
+(APP / "house-metodo.svg").write_text(method_diagram(), encoding="utf-8")
 (APP / "house-geo.js").write_text(js, encoding="utf-8")
 
 html_path = APP / "index.html"
 html = html_path.read_text(encoding="utf-8")
 start, end = '<!-- CASA:INICIO -->', '<!-- CASA:FIM -->'
 block = (f'{start}\n        <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" '
-         f'role="img" aria-label="Corte da moradia com os fluxos de calor">\n'
+         f'data-dwelling="flat" role="img" aria-label="Corte do apartamento com os fluxos de calor">\n'
          f'          {svg_house()}\n'
          f'          <g id="arrows"></g>\n'
          f'          <g id="labels"></g>\n'

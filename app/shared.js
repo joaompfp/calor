@@ -1,7 +1,7 @@
 // Estado, formato e endereco partilhados pelas tres paginas.
 // A calculadora, o metodo e o investimento leem a mesma query string.
 
-import { COOL_SOURCES, DEFAULTS, SOURCE_DEFS } from './model.js?v=2f0b58436a';
+import { COOL_SOURCES, DEFAULTS, DWELLINGS, SOURCE_DEFS } from './model.js?v=21bb07ae4e';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -56,6 +56,7 @@ export function parseState(search) {
   const params = new URLSearchParams(search ?? location.search);
   const state = {
     ...DEFAULTS,
+    dwelling: params.get('tipo') === 'house' ? 'house' : DEFAULTS.dwelling,
     area: clamp(num(params, 'a', DEFAULTS.area), 20, 200),
     winM2: clamp(num(params, 'aw', DEFAULTS.winM2), 1, 60),
     tIn: clamp(num(params, 'ti', DEFAULTS.tIn), 10, 30),
@@ -88,6 +89,7 @@ export function parseState(search) {
 
 export function queryFor(state, sys) {
   const p = new URLSearchParams();
+  p.set('tipo', state.dwelling);
   p.set('a', state.area);
   p.set('aw', state.winM2);
   p.set('ti', state.tIn);
@@ -119,6 +121,7 @@ export function queryFor(state, sys) {
 // Diferencas face ao caso de partida, em texto curto. Vazio se for o caso base.
 export function changesFromBase(s) {
   const d = [];
+  if (s.dwelling !== DEFAULTS.dwelling) d.push(DWELLINGS[s.dwelling]);
   if (Math.abs(s.area - DEFAULTS.area) > 1e-9) d.push(`${fmt(s.area, 0)} m²`);
   if (Math.abs(s.tIn - DEFAULTS.tIn) > 1e-9) d.push(`${fmt(s.tIn, autoDec(s.tIn))} °C dentro`);
   if (Math.abs(s.tOut - DEFAULTS.tOut) > 1e-9) d.push(`${fmt(s.tOut, autoDec(s.tOut))} °C na rua`);

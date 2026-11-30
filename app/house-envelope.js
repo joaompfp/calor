@@ -1,5 +1,5 @@
-import { compute } from './model.js?v=2f0b58436a';
-import { fmt } from './shared.js?v=2f0b58436a';
+import { compute } from './model.js?v=21bb07ae4e';
+import { fmt } from './shared.js?v=21bb07ae4e';
 
 const ENVELOPE = [
   ['roof','Telhado','uRoof','1'], ['walls','Paredes','uWall','2'],
@@ -40,6 +40,8 @@ export function makeEnvelope(figure,onChange) {
   const referenceCost = figure.querySelector('#modelReferenceCost');
   const selectedCost = figure.querySelector('#modelSelectedCost');
   let latest, referenceResult, selection = 'chosen';
+  const applies = (key,{ geom,mode }) => key === 'roof' ? geom.roofArea > 0
+    : key === 'floor' ? geom.groundArea > 0 : key !== 'shade' || mode === 'cool';
   buttons.forEach((b) => b.addEventListener('click',() => {
     selection = b.dataset.envelope;
     onChange();
@@ -47,9 +49,9 @@ export function makeEnvelope(figure,onChange) {
 
   function update(data) {
     const { state, baseline, result, system } = data;
-    const summer = result.mode === 'cool';
-    const fields = rows.filter(({ key }) => key !== 'shade' || summer).map(({ field }) => field);
-    if (latest && (latest.result.mode !== result.mode || fields.some((field) => isDifferent(latest.state[field],state[field])))) {
+    const fields = rows.filter(({ key }) => applies(key,result)).map(({ field }) => field);
+    if (latest && (latest.state.dwelling !== state.dwelling || latest.result.mode !== result.mode
+      || fields.some((field) => isDifferent(latest.state[field],state[field])))) {
       selection = 'chosen';
     }
     const reference = Object.fromEntries(fields.map((field) => [field,baseline[field]]));
@@ -63,11 +65,10 @@ export function makeEnvelope(figure,onChange) {
   function present(view) {
     const usingReference = view === 'layers' && selection === 'reference';
     const { state, baseline, result } = latest;
-    const summer = result.mode === 'cool';
     const values = usingReference ? baseline : state;
     buttons.forEach((b) => b.setAttribute('aria-pressed',String(b.dataset.envelope === selection)));
     const materials = Object.fromEntries(rows.map(({ key,field,row,original,current }) => {
-      const visible = key !== 'shade' || summer;
+      const visible = applies(key,result);
       const ref = baseline[field], val = visible ? values[field] : ref;
       const indicator = isDifferent(val,ref) ? (val < ref ? 'lower' : 'higher') : 'base';
       row.dataset.change = indicator;

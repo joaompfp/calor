@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=2f0b58436a';
-import { BRICK, OCHRE, media } from './house-materials.js?v=2f0b58436a';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=21bb07ae4e';
+import { BRICK, OCHRE, media } from './house-materials.js?v=21bb07ae4e';
 
 export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
 const { w, d, h, rise } = HOUSE;

@@ -1,8 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { EL } from './house-geo.js?v=2f0b58436a';
-import { flowAnchor } from './house-shell.js?v=2f0b58436a';
-import { placeMarker } from './house-render.js?v=2f0b58436a';
-import { fmt } from './shared.js?v=2f0b58436a';
+import { EL } from './house-geo.js?v=21bb07ae4e';
+import { placeMarker } from './house-render.js?v=21bb07ae4e';
+import { fmt } from './shared.js?v=21bb07ae4e';
 
 const UP = new T.Vector3(0, 1, 0);
 // The section removes surfaces for visibility; the anchors follow the displaced layers.
@@ -21,7 +20,7 @@ export function makeFlux(layer, legend) {
   const tipGeometry = new T.ConeGeometry(1, 1, 14);
   const rows = FLOWS.map(([key, name, direction]) => {
     const num = EL[key].num;
-    const axis = new T.Vector3(...direction).normalize();
+    const axis = new T.Vector3();
     const anchor = new T.Vector3();
     const labelPoint = new T.Vector3();
     const arrow = new T.Group();
@@ -38,10 +37,10 @@ export function makeFlux(layer, legend) {
     layer.append(badge);
     const line = document.createElement('li');
     legend.append(line);
-    return { key, name, num, axis, anchor, labelPoint, arrow, material, stem, tip, badge, line };
+    return { key, name, num, direction, axis, anchor, labelPoint, arrow, material, stem, tip, badge, line };
   });
 
-  function update({ mode, losses },view) {
+  function update({ mode, losses },view,flowAnchor,flat) {
     for (const row of rows) {
       const { key, name, num, axis, anchor, arrow, material, stem, tip, badge, line } = row;
       const watts = mode === 'none' ? 0 : losses[key];
@@ -52,9 +51,13 @@ export function makeFlux(layer, legend) {
       const length = .42 + 1.62 * fraction, radius = .035 + .088 * fraction;
       const tipLength = .17 + .31 * fraction, shaft = length - tipLength * .88;
       const direction = inward ? 'in' : 'out';
-      arrow.visible = amount >= .5;
+      const start = flowAnchor(key,view);
+      arrow.visible = Boolean(start) && amount >= .5;
       line.hidden = badge.hidden = !arrow.visible;
-      anchor.set(...flowAnchor(key,view));
+      if (!arrow.visible) continue;
+      const out = flat && key === 'walls' ? [.28,.20,1] : row.direction;
+      axis.set(...out).normalize();
+      anchor.set(...start);
       const outside = arrow.position.copy(anchor);
       if (inward) outside.addScaledVector(axis, length);
       arrow.quaternion.setFromUnitVectors(UP, axis.clone().multiplyScalar(inward ? -1 : 1));
