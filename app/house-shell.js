@@ -1,5 +1,5 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=54f58d1327';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=e831f27531';
 
 export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
 const { w, d, h, rise } = HOUSE;

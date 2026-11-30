@@ -1,6 +1,7 @@
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=54f58d1327';
-import { EL } from './house-geo.js?v=54f58d1327';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=54f58d1327';
+import { mountSettings } from './settings-panel.js?v=e831f27531';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=e831f27531';
+import { EL } from './house-geo.js?v=e831f27531';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=e831f27531';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -225,42 +226,19 @@ if (seasonTop) {
 }
 
 /* ---------- painel lateral ---------- */
-const tabs = [...document.querySelectorAll('.dock-tabs [data-pane]')];
-function openTab(id) {
-  const tab = $(id);
-  selectTab(tab);
-  tab.focus();
-}
+const settings = mountSettings($('#dock'), (name) => {
+  if (name === 'env') preview?.inspectLayers();
+});
 $('.mobile-settings').addEventListener('click', (event) => {
   event.preventDefault();
-  openTab('#tab-casa');
+  settings.focus('casa');
 });
 $('#jumpResults').addEventListener('click', () => {
   $('#sec-real').closest('details').open = true;
-  openTab('#tab-results');
+  settings.focus('results');
 });
-$('#modelEdit').addEventListener('click', () => openTab('#tab-apar'));
-$('#modelEditInsulation').addEventListener('click', () => openTab('#tab-env'));
-function selectTab(tab) {
-  tabs.forEach((button) => {
-    button.setAttribute('aria-selected', String(button === tab));
-    button.tabIndex = button === tab ? 0 : -1;
-    document.getElementById(button.getAttribute('aria-controls')).hidden = button !== tab;
-  });
-  $('#dockPanes').scrollTop = 0;
-  if (tab.dataset.pane === 'env') preview?.inspectLayers();
-}
-tabs.forEach((tab, i) => {
-  tab.addEventListener('click', () => selectTab(tab));
-  tab.addEventListener('keydown', (e) => {
-    const next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length,
-      Home: 0, End: tabs.length - 1 }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    selectTab(tabs[next]);
-    tabs[next].focus();
-  });
-});
+$('#modelEdit').addEventListener('click', () => settings.focus('apar'));
+$('#modelEditInsulation').addEventListener('click', () => settings.focus('env'));
 
 /* ---------- chips ---------- */
 const chipHost = $('#chips');
@@ -1034,7 +1012,7 @@ function updatePreview(result, system) {
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=54f58d1327').then(({ mountHouse }) => {
+import('./house-view.js?v=e831f27531').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
 }).catch((error) => console.info('Vista 2D disponível:', error.message));

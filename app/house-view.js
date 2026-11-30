@@ -1,9 +1,9 @@
-import { buildHouse, HOUSE } from './house-shell.js?v=54f58d1327';
-import { buildEquipment } from './house-objects.js?v=54f58d1327';
-import { makeMarkers, makeStage } from './house-render.js?v=54f58d1327';
-import { makeFlux } from './house-flux.js?v=54f58d1327';
-import { LAYER_LABELS, makeEnvelope } from './house-envelope.js?v=54f58d1327';
-import { fmt } from './shared.js?v=54f58d1327';
+import { buildHouse, HOUSE } from './house-shell.js?v=e831f27531';
+import { buildEquipment } from './house-objects.js?v=e831f27531';
+import { makeMarkers, makeStage } from './house-render.js?v=e831f27531';
+import { makeFlux } from './house-flux.js?v=e831f27531';
+import { LAYER_LABELS, makeEnvelope } from './house-envelope.js?v=e831f27531';
+import { fmt } from './shared.js?v=e831f27531';
 
 const START = { azimuth: .60, tilt: .58 };
 

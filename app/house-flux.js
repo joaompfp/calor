@@ -1,8 +1,8 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { EL } from './house-geo.js?v=54f58d1327';
-import { flowAnchor } from './house-shell.js?v=54f58d1327';
-import { placeMarker } from './house-render.js?v=54f58d1327';
-import { fmt } from './shared.js?v=54f58d1327';
+import { EL } from './house-geo.js?v=e831f27531';
+import { flowAnchor } from './house-shell.js?v=e831f27531';
+import { placeMarker } from './house-render.js?v=e831f27531';
+import { fmt } from './shared.js?v=e831f27531';
 
 const UP = new T.Vector3(0, 1, 0);
 // The section removes surfaces for visibility; the anchors follow the displaced layers.
