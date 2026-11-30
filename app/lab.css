@@ -12,6 +12,7 @@
 .lab .scene-top .season button { padding: 7px 13px; font-size: 13px; min-height: 36px; text-transform: none; letter-spacing: 0; }
 .lab .capa-house { max-width: none; margin: 0; padding: 0; }
 .model-board { display: grid; gap: 1px; border: 1px solid #c6d0ce; background: #c6d0ce; }
+.model-structure { min-width: 0; background: var(--paper); }
 .model-frame { position: relative; isolation: isolate; height: clamp(330px, calc(100svh - 385px), 570px); overflow: hidden; background: #e4ecec; }
 .model-frame[data-mode=cool] { background: #f2ebda; }
 .model-equipment { display: grid; align-items: center; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); min-width: 0; gap: 12px; padding: 10px 12px; background: #edf2ee; }
@@ -26,8 +27,10 @@
 .model-device-key > span { display: flex; align-items: center; gap: 4px; }
 .model-pin { display: inline-grid; place-items: center; width: 23px; height: 23px; border: 1px solid #fff; border-radius: 3px; color: #fff; background: var(--pin, #24534d); font: 700 12px/1 var(--mono); }
 .model-badges .model-pin { position: absolute; transform: translate(-50%,-50%); }
+.device-pins .model-pin { transform: translate(-50%,calc(-100% - 6px)); }
+.device-pins .model-pin::after { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: 7px; background: #24534d; }
 .model-device-key .model-pin { width: 19px; height: 19px; }
-#modelEdit { min-height: 36px; margin-top: 1px; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: #285350; background: none; text-decoration: underline; text-underline-offset: 3px; }
+#modelEdit, #modelEditInsulation { min-height: 36px; margin-top: 1px; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: #285350; background: none; text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 1200px) {
   #houseFigure[data-view]:not([data-view="2d"]) .model-board { grid-template-columns: minmax(0,1fr) minmax(185px,27%); }
   .model-equipment { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; align-content: center; gap: 14px; padding: 16px; }
@@ -46,7 +49,7 @@
 .model-badges { position: absolute; inset: 0; pointer-events: none; }
 .flux-badge { position: absolute; display: grid; place-items: center; width: 21px; height: 21px; transform: translate(-50%,-50%); border: 1px solid white; border-radius: 50%; background: #833225; color: white; font: 700 12px/1 var(--mono); }
 .model-frame[data-mode=cool] .flux-badge[data-direction=out] { background: #145665; }
-.model-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.model-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .model-tools button { min-height: 38px; border: 1px solid var(--line); padding: 4px 11px; font-size: 13px; font-weight: 600; background: var(--paper); }
 .model-tools button[aria-pressed=true] { color: #fff; background: #343b36; border-color: #343b36; }
 .view-choices, .view-utilities { display: flex; }
@@ -142,7 +145,7 @@
   .model-inside { left: auto; right: 9px; }
   .model-weather small { display: none; }
   .model-tools button { min-height: 42px; padding-inline: 8px; }
-  #modelEdit { min-height: 42px; }
+  #modelEdit, #modelEditInsulation { min-height: 42px; }
   .lab .dock-tabs { padding: 0 5px; }
   .lab .dock-tabs button { font-size: 12px; }
   .lab .scene-top .season button { padding-inline: 8px; }
@@ -151,14 +154,25 @@
 .model-legend { display: flex; flex-wrap: wrap; gap: 5px 8px; margin: 9px 0 0; padding: 0; list-style: none; font: 13px/1.45 var(--mono); }
 .model-legend li { padding: 3px 6px; border: 1px solid var(--line); }
 .model-legend[data-empty=true]::before { content: "Sem fluxos representados neste cenário."; font-family: var(--sans); }
-.model-layers { margin-top: 8px; }
+.model-compare { margin-bottom: 9px; }
+.model-compare-switch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
+.model-compare-switch button { display: grid; grid-template-rows: 1fr auto; gap: 2px; min-width: 0; padding: 6px 11px; border: 0; box-shadow: inset 0 -3px transparent; background: var(--paper); text-align: left; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.model-compare-switch button[aria-pressed=true] { background: #f5ebd9; box-shadow: inset 0 -3px #a56b24; }
+.model-compare-price { white-space: nowrap; font-size: 12px; }
+.model-compare-price b { font: 600 21px/1.2 var(--mono); }
+.model-compare-foot { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
+.model-compare p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.layer-pins, .model-layers { --pin: #714819; }
+.model-insulation-swatch { display: inline-block; vertical-align: baseline; width: .7em; height: .7em; background: #bf801c; }
+.model-layers { padding: 8px 8px 4px; border-top: 1px solid #c6d0ce; }
 .model-layers dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(124px, 100%),1fr)); gap: 1px; margin: 0; padding: 1px; background: var(--line); }
 .model-layers dl > div { --swatch: #8e8070; min-width: 0; padding: 7px 9px; background: var(--paper); border-top: 3px solid var(--swatch); }
 .model-layers [data-change=lower] { --swatch: #ad6e20; background: #faf0e0; }
 .model-layers [data-change=higher] { --swatch: #a44e40; background: #f9ede7; }
 .model-layers [data-part=win][data-change=lower] { --swatch: #2c7581; background: #eaf3f2; }
 .model-layers [data-part=shade][data-change=lower] { --swatch: #48705f; background: #eaf1e8; }
-.model-layers dt { font-size: 13px; color: var(--muted); }
+.model-layers dt { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); }
+.model-layers .model-pin { flex: none; width: 18px; height: 18px; }
 .model-layers dd { margin: 2px 0 0; font: 14px/1.35 var(--mono); white-space: nowrap; }
 .model-layers s { color: var(--muted); margin-right: 3px; }
 .model-layers p { margin: 5px 0; color: var(--muted); font-size: 13px; }
@@ -170,5 +184,5 @@
   .model-tools button { flex: 1; }
 }
 .source-link { margin-top: 16px; font-size: 13px; }
-.lab :is(.model-tools, .model-equipment, .dock-tabs, .panel-head) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lab :is(.model-tools, .model-equipment, .model-compare, .dock-tabs, .panel-head) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { html:has(.lab) { scroll-behavior: auto; } }

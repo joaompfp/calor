@@ -1,5 +1,5 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=53469ab929';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=54f58d1327';
 
 export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
 const { w, d, h, rise } = HOUSE;
@@ -124,15 +124,28 @@ export function buildHouse(scene) {
   roof(whole,m,0,w+.56);
   const front = cutEdge(cut,m,0,d/2,0,w+.32);
   const side = cutEdge(cut,m,w/2,0,Math.PI/2,d-.34);
+  const wallSample = group(side.edge,1.45,.42,0);
+  box(wallSample,m.wallCore,0,.34,.01,1.48,.68,.34);
+  box(wallSample,m.plaster,0,.33,-.17,1.48,.66,.045);
+  const wallLining = box(wallSample,m.insulation,0,.34,.277,1.48,.68,.148);
   const ceiling = group(cut,ROOF_SLICE.x+.39,h+.22,.21);
   box(ceiling,m.insulation,0,.07,0,ROOF_SLICE.width+.17,.236,d-.06);
   box(ceiling,m.slab,0,-.094,0,ROOF_SLICE.width+.23,.086,d+.01);
   box(plot,m.floor,0,-.068,0,w+.05,.136,d+.05);
   const base = group(plot);
+  const coreY = -.456, coreHeight = .197, insulationHeight = .109;
   box(base,m.slab,0,-.246,0,w+.31,.225,d+.31);
-  box(base,m.floorCore,0,-.456,0,w+.31,.197,d+.31);
+  const floorCore = box(base,m.floorCore,0,coreY,0,w+.31,coreHeight,d+.31);
+  const floorInsulation = box(base,m.insulation,0,coreY+(coreHeight-insulationHeight)/2,0,w+.31,insulationHeight,d+.31);
   box(base,m.section,0,-.607,0,w+.43,.12,d+.43);
   furnish(cut,m);
+
+  const layerAnchors = {
+    roof: group(roofSample,ROOF_SLICE.x,h+rise+.30,0),
+    walls: group(wallSample,0,.41,.37),
+    floor: group(base,.35,-.41,d/2+.35),
+    win: group(rear,3.26,1.35,-d/2+.18),
+  };
 
   let layers, roofUpgrade;
   function setView(view) {
@@ -143,16 +156,21 @@ export function buildHouse(scene) {
     front.edge.position.z = d/2 + (layers ? LAYER_GAP : 0);
     side.edge.position.x = w/2 + (layers ? LAYER_GAP : 0);
     base.position.y = layers ? -.52 : 0;
+    wallSample.visible = layers;
     ceiling.visible = layers && roofUpgrade;
   }
   function update({ roof, walls, floor, win, shade }) {
     const colour = (state, baseColour) => state === 'lower' ? OCHRE : state === 'higher' ? BRICK : baseColour;
     roofUpgrade = roof === 'lower';
     ceiling.visible = layers && roofUpgrade;
-    front.lining.visible = side.lining.visible = walls === 'lower';
+    front.lining.visible = side.lining.visible = wallLining.visible = walls === 'lower';
     m.roof.color.setHex(colour(roof,0x996854));
     m.wallCore.color.setHex(walls === 'higher' ? BRICK : 0xb48268);
-    m.floorCore.color.setHex(colour(floor,0xa09583));
+    floorInsulation.visible = floor === 'lower';
+    const liningHeight = floorInsulation.visible ? insulationHeight : 0;
+    floorCore.position.y = coreY - liningHeight/2;
+    floorCore.scale.y = coreHeight - liningHeight;
+    m.floorCore.color.setHex(floor === 'higher' ? BRICK : 0xa09583);
     m.glass.color.setHex(win === 'higher' ? 0xb9978c : 0x94b7c4);
     for (const { trim, pane, blind, height } of windows) {
       pane.visible = win === 'lower';
@@ -161,7 +179,7 @@ export function buildHouse(scene) {
       blind.scale.y = (height+.11)*(1-shade);
     }
   }
-  return { plot, setView, update };
+  return { plot, layerAnchors, setView, update };
 }
 
 export function flowAnchor(key, view) {

@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/calor/style.css?v=53469ab929">
+<link rel="stylesheet" href="/calor/style.css?v=54f58d1327">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/calor/lab.css?v=53469ab929">
+<link rel="stylesheet" href="/calor/lab.css?v=54f58d1327">
 </head>
 <body class="lab">
 
@@ -54,13 +54,42 @@
         </div>
       </div>
       <figure class="capa-house" id="houseFigure">
+        <div class="model-tools" id="modelTools" hidden>
+          <div class="view-choices" role="group" aria-label="Vista da casa">
+            <button type="button" data-view="cut" aria-pressed="true">Corte</button>
+            <button type="button" data-view="layers" aria-pressed="false" aria-controls="modelCompare modelLayers">Camadas</button>
+            <button type="button" data-view="whole" aria-pressed="false">Exterior</button>
+          </div>
+          <div class="view-utilities">
+            <button type="button" id="modelFlux" aria-label="Fluxos de calor" aria-pressed="false" aria-controls="modelLegend">Fluxos</button>
+            <button type="button" id="modelRotate" aria-label="Rodar a casa">Rodar</button>
+          </div>
+        </div>
+        <div class="model-compare" id="modelCompare" hidden>
+          <div class="model-compare-switch" role="group" aria-label="Isolamento na maquete">
+            <button type="button" data-envelope="reference" aria-pressed="false">
+              <span>Isolamento de referência</span>
+              <span class="model-compare-price"><b id="modelReferenceCost"></b> €/mês</span>
+            </button>
+            <button type="button" data-envelope="chosen" aria-pressed="true">
+              <span>Isolamento escolhido</span>
+              <span class="model-compare-price"><b id="modelSelectedCost"></b> €/mês</span>
+            </button>
+          </div>
+          <div class="model-compare-foot">
+            <p>Só variam o isolamento e, no Verão, a protecção solar.</p>
+            <button type="button" id="modelEditInsulation" aria-controls="pane-env">Mudar isolamento</button>
+          </div>
+        </div>
         <div class="model-board">
+        <div class="model-structure">
         <div class="model-frame" id="modelFrame">
-          <div class="model-weather"><span id="sceneMode">Inverno</span><b id="sceneOut">12,3 °C</b><small>Rua</small></div>
+          <div class="model-weather"><span>Exterior</span><b id="sceneOut">12,3 °C</b></div>
           <div class="model-weather model-inside"><span>Interior</span><b id="sceneIn">20 °C</b><small>Temperatura alvo</small></div>
           <div id="modelCanvas" class="model-canvas" role="img" aria-label="Maquete interactiva de uma moradia" hidden></div>
           <div id="modelBadges" class="model-badges" aria-hidden="true" hidden></div>
           <div id="modelDevicePins" class="model-badges device-pins" aria-hidden="true" hidden></div>
+          <div id="modelLayerPins" class="model-badges layer-pins" aria-hidden="true" hidden></div>
         <!-- CASA:INICIO -->
         <svg id="house" viewBox="0 0 900 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte da moradia com os fluxos de calor">
           <defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1a1a1a" stroke-width="1.1" stroke-opacity="0.26"/></pattern><pattern id="soil" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="11" stroke="#8A7F6C" stroke-width="1" stroke-opacity="0.3"/></pattern></defs>
@@ -116,6 +145,11 @@
         </svg>
         <!-- CASA:FIM -->
         </div>
+        <div id="modelLayers" class="model-layers" hidden>
+          <dl id="modelEnvelope" aria-label="Desempenho da envolvente"></dl>
+          <p><span class="model-insulation-swatch" aria-hidden="true"></span> Ocre: isolamento. U em W/(m²·K): quanto mais baixo, menos calor passa. Camadas sem escala.</p>
+        </div>
+        </div>
         <div class="model-equipment" id="modelEquipment" hidden>
           <div class="model-detail" id="modelDetail" aria-hidden="true"></div>
           <div class="model-device-info">
@@ -129,21 +163,6 @@
             <button type="button" id="modelEdit" aria-controls="pane-apar">Mudar aparelho</button>
           </div>
         </div>
-        </div>
-        <div class="model-tools" id="modelTools" hidden>
-          <div class="view-choices" role="group" aria-label="Vista da casa">
-            <button type="button" data-view="cut" aria-pressed="true">Corte</button>
-            <button type="button" data-view="layers" aria-pressed="false" aria-controls="modelLayers">Camadas</button>
-            <button type="button" data-view="whole" aria-pressed="false">Exterior</button>
-          </div>
-          <div class="view-utilities">
-            <button type="button" id="modelFlux" aria-label="Fluxos de calor" aria-pressed="false" aria-controls="modelLegend">Fluxos</button>
-            <button type="button" id="modelRotate" aria-label="Rodar a casa">Rodar</button>
-          </div>
-        </div>
-        <div id="modelLayers" class="model-layers" hidden>
-          <dl id="modelEnvelope" aria-label="Desempenho da envolvente"></dl>
-          <p>U em W/(m²·K): quanto mais baixo, menos calor passa. Camadas sem escala.</p>
         </div>
         <ol id="modelLegend" class="model-legend" hidden aria-label="Potência dos fluxos"></ol>
         <figcaption>
@@ -416,6 +435,6 @@
   <p class="source-link"><a href="https://github.com/joaompfp/calor">Código no GitHub</a></p>
 </main>
 <noscript><p class="noscript">Activa o JavaScript para configurar a casa e calcular os custos.</p></noscript>
-<script type="module" src="/calor/app.js?v=53469ab929"></script>
+<script type="module" src="/calor/app.js?v=54f58d1327"></script>
 </body>
 </html>

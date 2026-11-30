@@ -7,7 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -69,16 +69,22 @@ def season(page, name):
     page.locator("#seasonTop").get_by_role("button", name=name, exact=True).click()
 
 
-def verify_marks(page, selector, labels):
+def verify_marks(page, selector, labels, disjoint=False):
     markers = page.locator(selector).filter(visible=True)
     expect(markers).to_have_text(labels)
     settle(page)
     bounds = page.locator("#modelFrame").bounding_box()
+    seen = []
     for marker in markers.all():
         rect = marker.bounding_box()
         assert bounds["x"] <= rect["x"] and bounds["y"] <= rect["y"], rect
         assert rect["x"] + rect["width"] <= bounds["x"] + bounds["width"], rect
         assert rect["y"] + rect["height"] <= bounds["y"] + bounds["height"], rect
+        if disjoint:
+            for other in seen:
+                assert any(rect[k] + rect[size] <= other[k] or other[k] + other[size] <= rect[k]
+                           for k, size in (("x", "width"), ("y", "height"))), (rect, other)
+        seen.append(rect)
 
 
 def verify_badges(page):
@@ -120,7 +126,7 @@ def equipment(browser, base):
             page.locator(f"[data-sys={system}]").click()
             expect(page.locator("#modelEquipment")).to_have_attribute("data-system", system)
             dual = system in ("hp", "ac")
-            verify_marks(page, "#modelDevicePins .model-pin", ["A", "B"] if dual else ["A"])
+            verify_marks(page, "#modelDevicePins .model-pin", ["A", "B"] if dual else ["A"], disjoint=True)
             expect(page.locator("#modelLocationA")).to_have_text(
                 "Unidade interior" if dual else "Na janela" if system == "old" else "Na casa")
             expect(page.locator("#modelLocationB")).to_be_visible(visible=dual)
@@ -264,6 +270,82 @@ def responsive(browser, base):
     print("Layout: 320, 390, 768, 899, 900, 1024, 1199, 1200 e 1440 px; custo à vista no telemóvel")
 
 
+def comparison(browser, base, width):
+    mobile = width < 600
+    page = browser.new_page(viewport={"width": width, "height": 844 if mobile else 1050},
+                            is_mobile=mobile, has_touch=mobile, reduced_motion="reduce")
+    errors = watch(page)
+    page.goto(base + "?a=120&ti=17&h=12&pel=0.3&cop=4.2&sys=hp", wait_until="domcontentloaded")
+    frame = page.locator("#modelFrame")
+    canvas = frame.locator("canvas")
+    compare = page.locator("#modelCompare")
+    layers = page.locator("#modelEnvelope")
+    reference = compare.get_by_role("button", name=re.compile(r"^Isolamento de referência"))
+    chosen = compare.get_by_role("button", name=re.compile(r"^Isolamento escolhido"))
+    ref_cost = page.locator("#modelReferenceCost")
+    new_cost = page.locator("#modelSelectedCost")
+    monthly = page.locator("#eurMonth")
+    page.get_by_role("button", name="Camadas", exact=True).click()
+    expect(compare).to_be_visible()
+    settle(page)
+    assert abs(ref_cost.bounding_box()["y"] - new_cost.bounding_box()["y"]) <= 1
+    if mobile:
+        assert layers.bounding_box()["y"] < page.locator("#modelEquipment").bounding_box()["y"]
+    expect(ref_cost).to_have_text(monthly.inner_text())
+    expect(new_cost).to_have_text(monthly.inner_text())
+    verify_marks(page, "#modelLayerPins .model-pin", ["1", "2", "3", "4"], disjoint=True)
+    page.get_by_role("button", name="Mudar isolamento", exact=True).click()
+    expect(page.get_by_role("tab", name="Isolamento")).to_be_focused()
+    page.get_by_role("button", name="Reabilitação", exact=True).click()
+    scenario_url = page.url
+    amount = monthly.inner_text()
+    expect(new_cost).to_have_text(amount)
+    expect(ref_cost).not_to_have_text(amount)
+    expect(layers.locator('[data-change="lower"]:visible')).to_have_count(4)
+    # Reload the calculator independently with just the comparator's fields reset.
+    peek = browser.new_page()
+    params = parse_qs(urlsplit(scenario_url).query)
+    for param in ("uw", "ur", "uf", "uwin", "sh"):
+        params.pop(param)
+    peek.goto(base + "?" + urlencode(params, doseq=True), wait_until="domcontentloaded")
+    expect(ref_cost).to_have_text(peek.locator("#eurMonth").inner_text())
+    peek.close()
+    frame.scroll_into_view_if_needed()
+    settle(page)
+    shot(page, f"camadas-escolhido-{width}")
+    after = canvas.screenshot()
+    reference.press("Enter")
+    expect(reference).to_be_focused()
+    expect(reference).to_have_attribute("aria-pressed", "true")
+    expect(layers.locator('[data-change="base"]:visible')).to_have_count(4)
+    verify_marks(page, "#modelLayerPins .model-pin", ["1", "2", "3", "4"], disjoint=True)
+    assert canvas.screenshot() != after
+    expect(monthly).to_have_text(amount)
+    assert page.url == scenario_url, page.url
+    check_layout(page)
+    shot(page, f"camadas-referencia-{width}")
+    chosen.click()
+    expect(chosen).to_have_attribute("aria-pressed", "true")
+    expect(layers.locator('[data-part="roof"] b')).to_have_text("0,25")
+    before = ref_cost.inner_text(), new_cost.inner_text()
+    page.get_by_role("tab", name="Casa", exact=True).click()
+    set_slider(page, "tIn", 20)
+    expect(ref_cost).not_to_have_text(before[0])
+    expect(new_cost).not_to_have_text(before[1])
+    expect(new_cost).to_have_text(monthly.inner_text())
+    season(page, "Verão")
+    reference.click()
+    page.get_by_role("button", name="Mudar isolamento", exact=True).click()
+    set_slider(page, "shade", 0.4)
+    expect(chosen).to_have_attribute("aria-pressed", "true")
+    expect(layers.locator('[data-part="shade"] b')).to_have_text("40%")
+    expect(new_cost).to_have_text(monthly.inner_text())
+    check_layout(page)
+    assert not errors, errors
+    page.close()
+    print(f"Camadas a {width} px: comparação visual e custo exacto sem alterar o cenário")
+
+
 def fallback(browser, base):
     for reason in ("WebGL2 indisponível", "módulo 3D indisponível"):
         page = browser.new_page()
@@ -279,6 +361,7 @@ def fallback(browser, base):
         page.goto(base, wait_until="domcontentloaded")
         expect(page.locator("#house")).to_be_visible()
         expect(page.locator("#modelTools")).to_be_hidden()
+        expect(page.locator("#modelCompare")).to_be_hidden()
         expect(page.locator("#modelEquipment")).to_be_hidden()
         season(page, "Verão")
         expect(page.locator("#eurMonth")).to_have_text("151")
@@ -296,6 +379,8 @@ def main():
         assert not errors, errors
         desktop.close()
         equipment(browser, base)
+        for width in (320, 390, 1440):
+            comparison(browser, base, width)
         responsive(browser, base)
         fallback(browser, base)
         browser.close()

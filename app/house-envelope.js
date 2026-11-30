@@ -1,34 +1,84 @@
-import { fmt } from './shared.js';
+import { compute } from './model.js?v=54f58d1327';
+import { fmt } from './shared.js?v=54f58d1327';
 
 const ENVELOPE = [
-  ['roof','Telhado','uRoof'], ['walls','Paredes','uWall'], ['floor','Chão','uFloor'],
-  ['win','Janelas','uWin'], ['shade','Sol pelos vidros','shade'],
+  ['roof','Telhado','uRoof','1'], ['walls','Paredes','uWall','2'],
+  ['floor','Chão','uFloor','3'], ['win','Janelas','uWin','4'],
+  ['shade','Sol nos vidros','shade'],
 ];
 
-export function layerKey(list) {
-  const rows = ENVELOPE.map(([key, name, field]) => {
+export const LAYER_LABELS = Object.fromEntries(ENVELOPE
+  .filter(([, , , number]) => number).map(([key, , , number]) => [key,number]));
+
+const display = (key,value) => key === 'shade' ? `${fmt(value * 100)}%` : fmt(value,2);
+const isDifferent = (a,b) => Math.abs(a-b) > .001;
+
+function layerKey(list) {
+  return ENVELOPE.map(([key,name,field,number]) => {
     const row = document.createElement('div'), title = document.createElement('dt'), value = document.createElement('dd');
     const original = document.createElement('s'), current = document.createElement('b');
     row.dataset.part = key;
-    title.textContent = name;
+    if (number) {
+      const mark = document.createElement('span');
+      mark.className = 'model-pin';
+      mark.setAttribute('aria-hidden','true');
+      mark.textContent = number;
+      title.append(mark,' ');
+    }
+    title.append(name);
     original.title = 'Valor de referência';
     value.append(original,' ',current);
     row.append(title,value);
     list.append(row);
     return { key, field, row, original, current };
   });
-  return (state,baseline,summer) => {
-    const display = (key, value) => key === 'shade' ? `${fmt(value*100,0)}%` : fmt(value,2);
-    return Object.fromEntries(rows.map(({ key, field, row, original, current }) => {
-      const val = key === 'shade' && !summer ? baseline[field] : state[field];
-      const ref = baseline[field], delta = val-ref;
-      const indicator = delta < -.001 ? 'lower' : delta > .001 ? 'higher' : 'base';
+}
+
+export function makeEnvelope(figure,onChange) {
+  const rows = layerKey(figure.querySelector('#modelEnvelope'));
+  const buttons = [...figure.querySelectorAll('[data-envelope]')];
+  const referenceCost = figure.querySelector('#modelReferenceCost');
+  const selectedCost = figure.querySelector('#modelSelectedCost');
+  let latest, referenceResult, selection = 'chosen';
+  buttons.forEach((b) => b.addEventListener('click',() => {
+    selection = b.dataset.envelope;
+    onChange();
+  }));
+
+  function update(data) {
+    const { state, baseline, result, system } = data;
+    const summer = result.mode === 'cool';
+    const fields = rows.filter(({ key }) => key !== 'shade' || summer).map(({ field }) => field);
+    if (latest && (latest.result.mode !== result.mode || fields.some((field) => isDifferent(latest.state[field],state[field])))) {
+      selection = 'chosen';
+    }
+    const reference = Object.fromEntries(fields.map((field) => [field,baseline[field]]));
+    const changed = fields.some((field) => isDifferent(state[field],reference[field]));
+    referenceResult = changed ? compute({ ...state, ...reference }) : result;
+    referenceCost.textContent = fmt(referenceResult.costs.find(({ id }) => id === system.id).eurMonth);
+    selectedCost.textContent = fmt(system.eurMonth);
+    latest = data;
+  }
+
+  function present(view) {
+    const usingReference = view === 'layers' && selection === 'reference';
+    const { state, baseline, result } = latest;
+    const summer = result.mode === 'cool';
+    const values = usingReference ? baseline : state;
+    buttons.forEach((b) => b.setAttribute('aria-pressed',String(b.dataset.envelope === selection)));
+    const materials = Object.fromEntries(rows.map(({ key,field,row,original,current }) => {
+      const visible = key !== 'shade' || summer;
+      const ref = baseline[field], val = visible ? values[field] : ref;
+      const indicator = isDifferent(val,ref) ? (val < ref ? 'lower' : 'higher') : 'base';
       row.dataset.change = indicator;
-      row.hidden = key === 'shade' && !summer;
+      row.hidden = !visible;
       original.hidden = indicator === 'base';
       original.textContent = display(key,ref);
       current.textContent = display(key,val);
       return [key, key === 'shade' ? val : indicator];
     }));
-  };
+    return { materials, result: usingReference ? referenceResult : result };
+  }
+
+  return { update, present };
 }

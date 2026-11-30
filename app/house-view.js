@@ -1,9 +1,9 @@
-import { buildHouse, HOUSE } from './house-shell.js?v=53469ab929';
-import { buildEquipment } from './house-objects.js?v=53469ab929';
-import { makeMarkers, makeStage } from './house-render.js?v=53469ab929';
-import { makeFlux } from './house-flux.js?v=53469ab929';
-import { layerKey } from './house-envelope.js';
-import { fmt } from './shared.js?v=53469ab929';
+import { buildHouse, HOUSE } from './house-shell.js?v=54f58d1327';
+import { buildEquipment } from './house-objects.js?v=54f58d1327';
+import { makeMarkers, makeStage } from './house-render.js?v=54f58d1327';
+import { makeFlux } from './house-flux.js?v=54f58d1327';
+import { LAYER_LABELS, makeEnvelope } from './house-envelope.js?v=54f58d1327';
+import { fmt } from './shared.js?v=54f58d1327';
 
 const START = { azimuth: .60, tilt: .58 };
 
@@ -19,14 +19,16 @@ export function mountHouse(figure) {
   const tools = find('#modelTools'), fluxKey = find('#modelFlux'), fluxLegend = find('#modelLegend');
   const equipment = find('#modelEquipment'), detail = find('#modelDetail');
   const device = find('#modelDevice'), cycle = find('#modelCycle');
-  const devicePins = find('#modelDevicePins');
-  const positionDevicePins = makeMarkers(devicePins,['A','B']);
+  const devicePins = find('#modelDevicePins'), layerPins = find('#modelLayerPins');
   const locationA = find('#modelLocationA'), locationB = find('#modelLocationB');
-  const layers = find('#modelLayers'), layerValues = layerKey(find('#modelEnvelope'));
+  const layers = find('#modelLayers'), compare = find('#modelCompare');
   const fluxBadges = find('#modelBadges');
   const canvas = document.createElement('canvas'), close = document.createElement('canvas');
   const stage = makeStage(canvas);
   if (!stage) return null;
+  const positionDevicePins = makeMarkers(devicePins,{ A:'A', B:'B' });
+  const positionLayerPins = makeMarkers(layerPins,LAYER_LABELS);
+  const envelope = makeEnvelope(figure,refreshEnvelope);
   const house = buildHouse(stage.scene);
   const devices = buildEquipment(house.plot,stage.inspection,HOUSE);
   const flux = makeFlux(fluxBadges,fluxLegend);
@@ -41,9 +43,9 @@ export function mountHouse(figure) {
   function display3D(on) {
     host.hidden = tools.hidden = equipment.hidden = !on;
     fallback.toggleAttribute('hidden',on);
-    layers.hidden = !on || view !== 'layers';
+    layers.hidden = compare.hidden = !on || view !== 'layers';
     fluxLegend.hidden = fluxBadges.hidden = !on || !showFlux;
-    if (!on) devicePins.hidden = true;
+    if (!on) devicePins.hidden = layerPins.hidden = true;
     figure.dataset.view = on ? view : '2d';
   }
   function paint() {
@@ -60,9 +62,11 @@ export function mountHouse(figure) {
       const pitch = view === 'whole' ? Math.min(.49,tilt) : tilt;
       const camera = stage.draw(house.plot,w,h,azimuth,pitch,showFlux ? flux.points() : []);
       if (showFlux) flux.positionBadges(camera,w,h);
-      const facesCut = Math.cos(azimuth) >= 0 && Math.sin(azimuth) >= 0;
-      devicePins.hidden = view !== 'cut' || !facesCut || showFlux;
+      const annotate = !showFlux && Math.cos(azimuth) >= 0 && Math.sin(azimuth) >= 0;
+      devicePins.hidden = !annotate || view !== 'cut';
+      layerPins.hidden = !annotate || view !== 'layers';
       if (!devicePins.hidden) positionDevicePins(installed.anchors,camera,w,h);
+      if (!layerPins.hidden) positionLayerPins(house.layerAnchors,camera,w,h);
       if (!painted) {
         painted = true;
         display3D(true);
@@ -75,13 +79,19 @@ export function mountHouse(figure) {
   function requestPaint() {
     if (!queued && !lost) { queued = true; requestAnimationFrame(paint); }
   }
+  function refreshEnvelope() {
+    if (!latest) return;
+    const { materials, result } = envelope.present(view);
+    house.update(materials);
+    flux.update(result,view);
+    requestPaint();
+  }
   function setView(next) {
     view = next;
     house.setView(view);
-    if (latest) flux.update(latest.result,view);
     if (painted && !lost) display3D(true);
     buttons.forEach((b) => b.setAttribute('aria-pressed',String(b.dataset.view===view)));
-    requestPaint();
+    refreshEnvelope();
   }
   function choose(next) {
     ({ azimuth, tilt } = START);
@@ -90,20 +100,19 @@ export function mountHouse(figure) {
   function update(data) {
     if (lost) return;
     latest = data;
-    const { state, result, system, baseline } = data;
+    const { result, system } = data;
     const summer = result.mode === 'cool';
     frame.dataset.light = summer ? 'sun' : 'winter';
     stage.lighting(summer);
     house.plot.scale.set(result.geom.w/HOUSE.w,1,result.geom.d/HOUSE.d);
-    house.update(layerValues(state,baseline,summer));
     installed = devices.select(system.id);
     device.textContent = installed.name;
     locationB.hidden = !installed.anchors.B;
     locationA.textContent = installed.anchors.B ? 'Unidade interior' : system.id === 'old' ? 'Na janela' : 'Na casa';
     equipment.dataset.system = system.id;
     cycle.textContent = cycleText(result.mode,system);
-    flux.update(result,view);
-    requestPaint();
+    envelope.update(data);
+    refreshEnvelope();
   }
 
   buttons.forEach((b) => b.addEventListener('click',() => choose(b.dataset.view)));

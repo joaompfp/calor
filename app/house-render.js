@@ -7,17 +7,17 @@ export function placeMarker(marker, point, camera, width, height) {
 }
 
 export function makeMarkers(layer, labels) {
-  const markers = labels.map((label) => {
+  const markers = Object.entries(labels).map(([key,label]) => {
     const element = document.createElement('span');
     element.className = 'model-pin';
     element.textContent = label;
     layer.append(element);
-    return { label, element };
+    return { key, element };
   });
   const point = new T.Vector3();
   return (anchors, camera, width, height) => {
-    for (const { label, element } of markers) {
-      const anchor = anchors[label];
+    for (const { key, element } of markers) {
+      const anchor = anchors[key];
       element.hidden = !anchor;
       if (anchor) placeMarker(element,anchor.getWorldPosition(point),camera,width,height);
     }

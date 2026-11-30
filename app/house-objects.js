@@ -1,5 +1,5 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=53469ab929';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=54f58d1327';
 
 function finishes() {
   return {
@@ -128,7 +128,7 @@ export function buildEquipment(plot, inspection, { w, d, h }) {
   const m = finishes();
   const room = group(plot), bench = group(inspection);
   const front = [.76,0,1.25], rear = [1.53,0,-d/2+.52];
-  const mounted = [1.10,h-.49,-d/2+.30];
+  const mounted = [1.32,h-.59,-d/2+.40];
   const outdoor = [w/2+.61,-.09,1.37];
   const oldPosition = [w/2-.10,1.46,-1.47];
   const splitParts = (modern) => [
@@ -156,7 +156,7 @@ export function buildEquipment(plot, inspection, { w, d, h }) {
       const copy = part.clone(true);
       const bounds = new T.Box3().setFromObject(part);
       const center = bounds.getCenter(new T.Vector3());
-      anchors[index ? 'B' : 'A'] = group(part,center.x,bounds.max.y + .19,center.z);
+      anchors[index ? 'B' : 'A'] = group(part,center.x,bounds.max.y,center.z);
       if (place === outdoor) box(installed,m.lime,place[0]-.19,place[1]-.081,place[2],1.47,.16,.90);
       part.position.set(...place);
       part.rotation.y = yaw;

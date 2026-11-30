@@ -4,7 +4,7 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
-A calculadora abre com uma maquete interactiva. A vista Camadas separa telhado, paredes e chão e assinala as diferenças face aos valores de referência, incluindo as janelas e a protecção solar. O aparelho tem uma vista de pormenor, com o rendimento em uso no cenário. A maquete é esquemática; os valores saem do modelo térmico. Sem WebGL2, a calculadora mantém o corte 2D.
+A calculadora abre com uma maquete interactiva. No corte, as letras assinalam a posição do aparelho e ligam-no à vista de pormenor. Em Camadas, os números ligam as peças à legenda e os botões comparam o isolamento de referência com o escolhido, mantendo as restantes condições. Os dois custos são calculados com o mesmo modelo térmico. Sem WebGL2, a calculadora mantém o corte 2D.
 
 ## O que a página responde
 
@@ -60,6 +60,7 @@ tools/version_assets.py  mete hash do conteúdo nos URLs de CSS e JS
 app/house-view.js     controlos da maquete e ligação ao cenário
 app/house-render.js   câmaras e render do corte e do aparelho
 app/house-flux.js     setas e legenda dos fluxos
+app/house-envelope.js comparação do isolamento e legenda das camadas
 app/house-shell.js    corte, exterior e camadas da envolvente
 app/house-objects.js  aparelhos instalados e em pormenor
 app/house-mesh.js     primitivas de geometria e materiais

@@ -1,6 +1,6 @@
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=53469ab929';
-import { EL } from './house-geo.js?v=53469ab929';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=53469ab929';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey, flatLoss } from './model.js?v=54f58d1327';
+import { EL } from './house-geo.js?v=54f58d1327';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice } from './shared.js?v=54f58d1327';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -15,8 +15,6 @@ let sysCool = COOL_IDS.includes(parsed.sys) ? parsed.sys : 'ac';
 const modeOf = (s) => (s.tIn - s.tOut < -0.05 ? 'cool' : s.tIn - s.tOut > 0.05 ? 'heat' : 'none');
 const sysFor = (m) => (m === 'cool' ? sysCool : sysHeat);
 
-
-const SEASON_LABEL = { heat: 'Inverno', cool: 'Verão', none: 'Exterior' };
 
 /* ---------- controlos ---------- */
 const SEASON = {
@@ -242,6 +240,7 @@ $('#jumpResults').addEventListener('click', () => {
   openTab('#tab-results');
 });
 $('#modelEdit').addEventListener('click', () => openTab('#tab-apar'));
+$('#modelEditInsulation').addEventListener('click', () => openTab('#tab-env'));
 function selectTab(tab) {
   tabs.forEach((button) => {
     button.setAttribute('aria-selected', String(button === tab));
@@ -896,7 +895,6 @@ function render() {
   $('#eurMonth').textContent = month;
   $('#mobileCost').textContent = ` · ${month} €/mês`;
   $('#stageArea').textContent = `Moradia · ${fmt(state.area, 0)} m² úteis`;
-  $('#sceneMode').textContent = SEASON_LABEL[mode];
   $('#sceneOut').textContent = `${oTxt} °C`;
   $('#sceneIn').textContent = `${tTxt} °C`;
   $('#modelFrame').dataset.mode = mode;
@@ -1036,7 +1034,7 @@ function updatePreview(result, system) {
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=53469ab929').then(({ mountHouse }) => {
+import('./house-view.js?v=54f58d1327').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
 }).catch((error) => console.info('Vista 2D disponível:', error.message));
