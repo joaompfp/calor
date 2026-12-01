@@ -1,14 +1,14 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { GLTFLoader } from './vendor/three-0.183.2/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshoptimizer-1.2.0/decoder.js';
-import { buildApartment } from './apartment-building.js?v=ad861ca528';
-import { planFor, planName } from './apartment-plan.js?v=ad861ca528';
-import { buildHouse, flowAnchor, HOUSE } from './house-shell.js?v=ad861ca528';
-import { buildEquipment } from './house-objects.js?v=ad861ca528';
-import { makeMarkers, makeStage } from './house-render.js?v=ad861ca528';
-import { makeFlux } from './house-flux.js?v=ad861ca528';
-import { makeMaterials } from './house-materials.js?v=ad861ca528';
-import { buildSite } from './house-site.js?v=ad861ca528';
+import { buildApartment } from './apartment-building.js?v=24fbd3c5ef';
+import { planFor, planName } from './apartment-plan.js?v=24fbd3c5ef';
+import { buildHouse, flowAnchor, HOUSE } from './house-shell.js?v=24fbd3c5ef';
+import { buildEquipment } from './house-objects.js?v=24fbd3c5ef';
+import { makeMarkers, makeStage } from './house-render.js?v=24fbd3c5ef';
+import { makeFlux } from './house-flux.js?v=24fbd3c5ef';
+import { makeMaterials } from './house-materials.js?v=24fbd3c5ef';
+import { buildSite } from './house-site.js?v=24fbd3c5ef';
 
 const CAMERAS = {
   house: { whole:[.51,.24],cut:[.51,.62] },
@@ -94,7 +94,7 @@ export function mountHouse(figure) {
       const flatMarker=view==='whole' && kind==='flat' && front
         ? {anchor:active.house.flatAnchor.clone(),label:'Piso intermédio'} : null;
       const cut=view==='cut';
-      const parts=cut ? installed : [];
+      const parts=cut ? installed.filter(part=>part.label) : [];
       devicePins.hidden=false;
       roomPins.hidden=showFlux || !(cut || flatMarker);
       const occupied=positionDevices(parts.map(part=>({...part,anchor:part.anchor})),camera,w,h);
@@ -154,8 +154,7 @@ export function mountHouse(figure) {
     if (system.id!==systemId) {
       devices.select(system.id);
       installed=devices.show(view ?? (plan?'cut':'whole'));
-      const support=house.plot.userData.condenserSupport;
-      if (support) support.visible=['ac','hp'].includes(system.id);
+      house.selectEquipment?.(system.id);
       figure.dataset.appliance=system.id;
       stage.invalidate();
       requestPaint();

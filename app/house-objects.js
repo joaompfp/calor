@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=ad861ca528';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=24fbd3c5ef';
 
 function finishes() {
   return {
@@ -35,6 +35,13 @@ function radiator(to, m) {
     box(to,m.ink,x,.081,0,.105,.059,.40);
     for (const z of [-.139,.139]) round(to,m.ink,x,.033,z,.047,.069);
   }
+}
+
+function panelRadiator(to,m) {
+  shell(to,m.enamel,0,.46,0,.98,.54,.128,.021);
+  for (let i=0;i<10;i++) box(to,m.blue,(i-4.5)*.084,.46,.068,.011,.448,.008);
+  for (const x of [-.40,.40]) round(to,m.steel,x,.132,-.023,.014,.194);
+  round(to,m.enamel,.479,.623,.009,.038,.086).rotation.z=Math.PI/2;
 }
 
 function split(to,m,modern) {
@@ -143,22 +150,26 @@ function hearth(to,m) {
 // component is visible on a closed facade.
 export function buildEquipment(plot, { w, d, h }, positions = null) {
   const m=finishes(), room=group(plot), built=new Map();
-  const freestanding=positions?.freestanding ?? [.93,0,1.53];
-  const combustion=positions?.hearth ?? [1.53,0,-d/2+.52];
-  const mounted=positions?.split ?? [1.32,h-.59,-d/2+.40];
+  const alongWall=Math.PI/2;
+  const freestanding=positions?.freestanding ?? [-w/2+.67,0,1.78];
+  const freestandingYaw=positions?.freestandingYaw ?? 1;
+  const combustion=positions?.hearth ?? [-w/2+.56,0,1.75];
+  const mounted=positions?.split ?? [-w/2+.314,h-.54,1.75];
   const outdoor=positions?.outdoor ?? [w/2+.61,-.09,1.37];
   const old=positions?.window ?? [w/2-.10,1.46,-1.47];
   const splitParts = modern => [
-    [(to) => split(to,m,modern), mounted,positions?.splitYaw ?? 0,'Unidade interior'],
+    [(to) => split(to,m,modern), mounted,positions?.splitYaw ?? alongWall,'Unidade interior'],
     [condenser,outdoor,positions?.outdoorYaw ?? .30,'Unidade exterior',true],
   ];
-  const combustionYaw=positions?.hearthYaw ?? 0;
+  const combustionYaw=positions?.hearthYaw ?? alongWall;
+  const panels=positions?.radiators ?? [[[-w/2+.228,0,1.78],alongWall,'Radiador']];
   const layout = {
-    el: [[radiator,freestanding,0,'Radiador']],
-    gas: [[boiler,positions?.boiler ?? [2.04,1.02,-d/2+.30],positions?.boilerYaw ?? 0,'Caldeira']],
+    el: [[radiator,freestanding,freestandingYaw,'Radiador']],
+    gas: [[boiler,positions?.boiler ?? [2.04,1.02,-d/2+.30],positions?.boilerYaw ?? 0,'Caldeira'],
+      ...panels.map(panel=>[panelRadiator,...panel])],
     wood: [[woodInsert,combustion,combustionYaw,'Recuperador']],
-    pellet: [[pelletStove,freestanding,0,'Salamandra']],
-    but: [[butane,freestanding,0,'Aquecedor']],
+    pellet: [[pelletStove,freestanding,freestandingYaw,'Salamandra']],
+    but: [[butane,freestanding,freestandingYaw,'Aquecedor']],
     fire: [[hearth,combustion,combustionYaw,'Lareira']],
     hp: splitParts(true), ac: splitParts(false),
     old: [[windowUnit,old,positions?.windowYaw ?? Math.PI/2,'A/C de janela',true]],

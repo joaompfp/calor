@@ -14,7 +14,7 @@ APP = ROOT / "app"
 MODULES = ["app.js", "settings-panel.js", "model.js", "house-geo.js", "shared.js", "invest.js", "metodo.js",
            "house-view.js", "house-shell.js", "house-objects.js", "house-flux.js", "house-mesh.js",
            "house-render.js", "house-envelope.js", "house-materials.js", "house-fabric.js", "house-site.js",
-           "plan-data.js", "apartment-plan.js", "apartment-interior.js", "apartment-building.js", "plan-picker.js"]
+           "plan-data.js", "apartment-plan.js", "apartment-equipment.js", "apartment-interior.js", "apartment-building.js", "plan-picker.js"]
 FILES = ["style.css", "lab.css", *MODULES]
 PAGES = ["index.html", "metodo/index.html", "investimento/index.html"]
 PAT = re.compile(r"\?v=[0-9a-f]{10}")

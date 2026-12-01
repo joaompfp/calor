@@ -1,9 +1,9 @@
 // Pagina de investimento. Todos os numeros saem de model.js e do estado
 // que vem da calculadora pela query string.
 
-import { compute } from './model.js?v=ad861ca528';
-import { planFor } from './apartment-plan.js?v=ad861ca528';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=ad861ca528';
+import { compute } from './model.js?v=24fbd3c5ef';
+import { planFor } from './apartment-plan.js?v=24fbd3c5ef';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=24fbd3c5ef';
 
 const { state, sys } = parseState();
 

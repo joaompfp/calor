@@ -1,7 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=ad861ca528';
-import { media } from './house-materials.js?v=ad861ca528';
-import { cladWall, COAT, windowFrames } from './house-fabric.js?v=ad861ca528';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=24fbd3c5ef';
+import { media } from './house-materials.js?v=24fbd3c5ef';
+import { cladWall, COAT, windowFrames } from './house-fabric.js?v=24fbd3c5ef';
 
 export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
 const { w, d, h, rise } = HOUSE;

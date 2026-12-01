@@ -5,7 +5,7 @@
 // Casa de partida: T3 de 80 m2 uteis num apartamento de piso intermedio,
 // construcao anterior a 1990, 2,5 ocupantes. Ver /calor/metodo/.
 
-import { faceLength, planDefaults, planFor, REFERENCE_PLAN } from './apartment-plan.js?v=ad861ca528';
+import { faceLength, planDefaults, planFor, REFERENCE_PLAN } from './apartment-plan.js?v=24fbd3c5ef';
 
 export const ISO = { low: 20, high: 24, sLow: 23, sHigh: 26 };
 

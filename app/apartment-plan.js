@@ -1,4 +1,4 @@
-import raw from './plan-data.js?v=ad861ca528';
+import raw from './plan-data.js?v=24fbd3c5ef';
 
 // Coordinates in plans.json are in metres, [x,z] from the back-left corner.
 // Exposed sides are exactly those with openings in this catalogue.
@@ -6,6 +6,11 @@ const TYPES = { studio:'Sala e quarto', open:'Sala e cozinha', living:'Sala', ki
   bath:'WC', bath2:'WC 2' };
 export const STOREY = 2.88;
 export const STAIR = 2.54;
+export const PARTY_CUT = .31;
+export const FACADE_DEPTH = .30;
+export const PARTITION_CUT = .87;
+export const PARTITION_DEPTH = .13;
+export const isLivingRoom = key => ['studio','open','living'].includes(key);
 const windowArea = openings => Math.round(10 * Object.values(openings).flat()
   .reduce((a,[,width,low,high]) => a+width*(high-low),0)) / 10;
 export const APARTMENT_PLANS = raw.plans.map(plan => Object.freeze({

@@ -6,6 +6,8 @@ No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /c
 
 A cena 3D abre no corte de um apartamento T3. Em "Escolher planta", o seletor tem oito opções: T0, T1, dois T2 (passante e de esquina), T3, T4, T5 e moradia isolada. Cada planta tem as suas divisões, portas e vãos; mudar a planta muda a área útil, os vãos e a ocupação de partida, e com eles todas as contas. As vistas são Exterior e Interior, com opção para mostrar os fluxos de calor. Em Isolamento, a maquete mostra os caixilhos de vidro duplo e o revestimento isolante das fachadas. Na moradia, o corte deixa também ver o isolamento sob as telhas e no pavimento. As espessuras são ilustrativas. Um corte 2D (planta desenhada em SVG) substitui o 3D quando WebGL2 não está disponível; a moradia tem corte 2D próprio.
 
+Os aquecedores móveis e as unidades interiores aparecem na sala. No aquecimento a gás, a maquete mostra a caldeira na zona da cozinha e os radiadores de água na sala e nos quartos. As posições são ilustrativas; o cálculo térmico continua a abranger toda a habitação.
+
 ## O que a página responde
 
 O cenário de partida é um apartamento T3 de 80 m² úteis em piso intermédio, sem isolamento e com vidro simples, com 2,5 ocupantes. O Eurostat (EU-SILC 2024, `ilc_lvho01`) regista 49% das pessoas em apartamentos em Portugal. Os Censos 2021 colocam 51,9% dos alojamentos familiares clássicos entre 60 e 119 m². A cada planta corresponde uma área útil, uma soma de vãos e uma ocupação de partida. Escolher a planta no seletor muda esses três valores, e com eles todas as contas. A área e os restantes valores continuam ajustáveis.
@@ -22,7 +24,7 @@ Tudo o que aparece na página sai de `calc.py`. A versão que corre no browser �
 python3 calc.py                  # imprime o caso base e as variantes
 python3 calc.py --fixture        # reescreve app/expected.json
 node app/test_model.mjs          # paridade Python/JS
-node app/test_apartment.mjs      # plantas: vãos, portas, acessos e paridade
+node app/test_apartment.mjs      # plantas: vãos, acessos, equipamento e paridade
 ```
 
 Para abrir a app local, servir `app/` no caminho `/calor/`:
@@ -61,8 +63,9 @@ tools/version_assets.py  mete hash do conteúdo nos URLs de CSS e JS
 plans.json                 fonte do catálogo: plantas, vãos, portas, varandas
 app/plan-data.js           catálogo em JS, gerado de plans.json no publish
 app/plan-picker.js         galeria das plantas (miniaturas) e desenho do corte 2D
-app/apartment-plan.js      funções de planta: partições, fachadas, posições dos aparelhos
-app/apartment-interior.js  divisões, mobiliário, posições dos aparelhos
+app/apartment-plan.js      geometria da planta: partições e fachadas
+app/apartment-interior.js  divisões e mobiliário
+app/apartment-equipment.js posições e suportes dos aparelhos por divisão
 app/apartment-building.js  fachadas e caixa de escadas de cada planta
 app/house-view.js     controlos da cena e ligação ao cenário
 app/house-render.js   perspectiva, iluminação e composição do viewport

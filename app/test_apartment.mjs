@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import raw from './plan-data.js';
 import { APARTMENT_PLANS, faceLength, planPartitions, REFERENCE_PLAN } from './apartment-plan.js';
+import { appliancePositions } from './apartment-equipment.js';
+import { buildEquipment } from './house-objects.js';
+import { Box3, Group } from './vendor/three-0.183.2/three.module.min.js';
 import { compute, DEFAULTS } from './model.js';
 import { parseState, queryFor } from './shared.js';
 
@@ -76,7 +79,41 @@ function checkPlan(plan) {
   assert.ok(resized.qNet>heat.qNet);
   console.log(`${id}: ${area} m², ${faces.length} fachada(s), vãos e acessos verificados; ${heat.qNet.toFixed(0)} W / ${(heat.costs.find(c=>c.id==='el').eurMonth).toFixed(2)} €/mês`);
 }
+function checkEquipment(plan) {
+  const [w,d]=plan.size, h=DEFAULTS.height;
+  const living=plan.rooms.find(([key])=>['studio','open','living'].includes(key));
+  const kitchen=plan.rooms.find(([key])=>key==='kitchen') ?? living;
+  const equipment=buildEquipment(new Group(),{w,d,h},appliancePositions(plan,h));
+  const inside = (part,[key,l,r,b,f],name) => {
+    const {min,max}=new Box3().setFromObject(part);
+    assert.ok(l<min.x+w/2 && max.x+w/2<r && b<min.z+d/2 && max.z+d/2<f,
+      `${plan.id}: ${name} deve caber em ${key}`);
+    assert.ok(min.y>-.01 && max.y<h,`${plan.id}: ${name} fora do pé-direito`);
+  };
+  for (const id of ['el','wood','pellet','but','fire']) {
+    equipment.select(id);
+    const [item]=equipment.show('cut');
+    inside(item.part,living,item.label);
+    assert.equal(equipment.show('whole').length,0,id);
+  }
+  for (const id of ['hp','ac']) {
+    equipment.select(id);
+    const [indoor,outdoor]=equipment.show('cut');
+    inside(indoor.part,living,indoor.label);
+    assert.ok(new Box3().setFromObject(outdoor.part).min.z>d/2,`${plan.id}: condensador fora da fracção`);
+    assert.deepEqual(equipment.show('whole'),[outdoor]);
+  }
+  equipment.select('gas');
+  const [boiler,...panels]=equipment.show('cut');
+  inside(boiler.part,kitchen,'Caldeira');
+  const occupied=[living,...plan.rooms.filter(([key])=>key.startsWith('bed'))];
+  assert.equal(panels.length,occupied.length,`${plan.id}: um emissor por divisão habitável`);
+  panels.forEach(({part},i)=>inside(part,occupied[i],'Radiador de água'));
+  assert.equal(equipment.show('whole').length,0,'gas');
+}
 APARTMENT_PLANS.forEach(checkPlan);
+APARTMENT_PLANS.forEach(checkEquipment);
+console.log('Equipamento: aquecedores, splits e radiadores de água verificados nas divisões de cada planta.');
 const h = id => compute(parseState('?planta='+id).state);
 assert.equal(h('t2-esquina').geom.winArea,h('t2-passante').geom.winArea);
 assert.ok(h('t2-esquina').qNet>h('t2-passante').qNet);

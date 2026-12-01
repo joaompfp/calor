@@ -1,9 +1,9 @@
 // Pagina de metodo. A estrutura e a prosa fixa estao no HTML; os numeros
 // sao escritos aqui a partir do modelo e do estado da calculadora.
 
-import { compute, COOL, DEFAULTS, DWELLINGS } from './model.js?v=ad861ca528';
-import { planFor, planName } from './apartment-plan.js?v=ad861ca528';
-import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=ad861ca528';
+import { compute, COOL, DEFAULTS, DWELLINGS } from './model.js?v=24fbd3c5ef';
+import { planFor, planName } from './apartment-plan.js?v=24fbd3c5ef';
+import { $, fmt, autoDec, parseState, drawConfig, carryLinks } from './shared.js?v=24fbd3c5ef';
 
 const { state, sys } = parseState();
 const r = compute(state);

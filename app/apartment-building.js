@@ -1,7 +1,8 @@
-import { box, group, mat, skin, surface } from './house-mesh.js?v=ad861ca528';
-import { facadePoint, faceLength, sideFrame, STAIR, STOREY } from './apartment-plan.js?v=ad861ca528';
-import { appliancePositions, furnishApartment } from './apartment-interior.js?v=ad861ca528';
-import { cladWall, COAT, windowFrames } from './house-fabric.js?v=ad861ca528';
+import { box, group, mat, skin, surface } from './house-mesh.js?v=24fbd3c5ef';
+import { FACADE_DEPTH, facadePoint, faceLength, PARTY_CUT, sideFrame, STAIR, STOREY } from './apartment-plan.js?v=24fbd3c5ef';
+import { furnishApartment } from './apartment-interior.js?v=24fbd3c5ef';
+import { appliancePositions } from './apartment-equipment.js?v=24fbd3c5ef';
+import { cladWall, COAT, windowFrames } from './house-fabric.js?v=24fbd3c5ef';
 
 const stair=STAIR, storey=STOREY, STREET=-storey-.06;
 
@@ -48,7 +49,7 @@ export function buildApartment(scene,common,models,plan,h) {
     function solid(a,b,bottom,top) {
       top=Math.min(top,height);
       if (b-a<.01 || top<=bottom) return;
-      skin(wall,exposed?m.plaster:m.concrete,(a+b)/2,(bottom+top)/2,0,b-a,top-bottom,.30,2.4);
+      skin(wall,exposed?m.plaster:m.concrete,(a+b)/2,(bottom+top)/2,0,b-a,top-bottom,FACADE_DEPTH,2.4);
       if (!exposed) return;
       const section=cut && top===height;
       if (section) skin(wall,m.brick,(a+b)/2,top+.002,0,b-a,.009,.27,1.3);
@@ -164,27 +165,27 @@ export function buildApartment(scene,common,models,plan,h) {
   slab(interior,m,0);
   const windows=[...facade(interior,m,'front',.63),
     ...facade(interior,m,'back',plan.windows.back?h:.93),
-    ...facade(interior,m,'right',plan.faces.includes('right')?h:.31),
-    ...facade(interior,m,'left',.31)];
+    ...facade(interior,m,'right',plan.faces.includes('right')?h:PARTY_CUT),
+    ...facade(interior,m,'left',PARTY_CUT)];
   balcony(interior,m);
-  // The cut tears down shared walls; wall units on them keep a pilaster.
-  const {mount}=devices;
-  if (!mount.exposed) {
-    if (mount.side==='back') box(interior,m.plaster,mount.at,h/2,-Z+.145,1.48,h,.29);
-    else if (mount.side==='right') box(interior,m.plaster,w/2-.145,h/2,mount.at,.29,h,1.48);
-    else box(interior,m.plaster,-w/2+.145,h/2,mount.at,.29,h,1.48);
-  }
+  const mounts=devices.wallSections.map(({centre,size,when})=>({
+    panel:skin(interior,m.concrete,...centre,...size,2.4),when,
+  }));
   stairwell(interior,m);
   const rooms=furnishApartment(interior,m,models,plan);
   const flatAnchor=group(outside,0,1.53,Z+(plan.balcony?.[2] ?? .04));
+  let support;
   if (devices.bracket) {
-    const [x,y,z]=devices.outdoor, support=group(plot,x,y-.06,z);
+    const [x,y,z]=devices.outdoor;
+    support=group(plot,x,y-.06,z);
     for (const offset of [-.39,.39]) {
       box(support,m.steel,offset,0,-.13,.056,.05,.67);
       box(support,m.steel,offset,-.17,-.43,.055,.34,.045);
     }
-    support.visible=false;
-    plot.userData.condenserSupport=support;
+  }
+  function selectEquipment(id) {
+    for (const {panel,when} of mounts) panel.visible=when.includes(id);
+    if (support) support.visible=id==='hp' || id==='ac';
   }
   function setView(view) {
     outside.visible=view==='whole';
@@ -207,5 +208,5 @@ export function buildApartment(scene,common,models,plan,h) {
     const [u,y]=positions[key], {yaw}=sideFrame(side,w,d);
     return {position:facadePoint(side,w,d,u,y,.2),direction:[Math.sin(yaw),key==='win'?.55:.20,Math.cos(yaw)]};
   }
-  return { plot,site,rooms,flatAnchor,devices,setView,update,flow };
+  return { plot,site,rooms,flatAnchor,devices,selectEquipment,setView,update,flow };
 }

@@ -1,7 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=ad861ca528';
-import { media } from './house-materials.js?v=ad861ca528';
-import { planPartitions, roomName } from './apartment-plan.js?v=ad861ca528';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=24fbd3c5ef';
+import { media } from './house-materials.js?v=24fbd3c5ef';
+import { isLivingRoom, PARTITION_CUT, PARTITION_DEPTH, planPartitions, roomName } from './apartment-plan.js?v=24fbd3c5ef';
 import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
 
 const soft = (to,m,x,y,z,w,h,d) => mesh(to,new RoundedBoxGeometry(w,h,d,2,.05),m,x,y,z);
@@ -14,8 +14,8 @@ function partition(to, { x, z, yaw, a, b, doors, entry }, m) {
   function stretch(from,end) {
     if (end-from < .02) return;
     const u = (end+from)/2, width = end-from;
-    skin(wall,m.paint,u,.435,0,width,.87,.13,1.8);
-    box(wall,m.cut,u,.874,0,width,.008,.126);
+    skin(wall,m.paint,u,PARTITION_CUT/2,0,width,PARTITION_CUT,PARTITION_DEPTH,1.8);
+    box(wall,m.cut,u,PARTITION_CUT+.004,0,width,.008,PARTITION_DEPTH-.004);
     for (const s of [-1,1]) box(wall,skirting,u,.038,s*.069,width,.071,.012);
   }
   let cursor = a;
@@ -150,36 +150,6 @@ function bathroom(to,m,[l,r,b,f]) {
   round(basin,m.metal,0,.856,.109,.016,.10);
 }
 
-// Wall units need a full-height surface in the cut. Choose the exposed side
-// that the cut keeps standing: back, then right, else the shared wall,
-// which gets a pilaster drawn behind the unit.
-export function appliancePositions(plan,h) {
-  const [w,d]=plan.size, X=w/2, Z=d/2, front=d;
-  const living=plan.rooms.find(([key])=>['studio','open','living'].includes(key));
-  const [l,r,b,f]=extent(living,w,d);
-  const kitchen=plan.rooms.find(([key])=>key==='kitchen');
-  const [kl,kr,kb,kf]=kitchen ? extent(kitchen,w,d) : [l,r,b,f];
-  const window=plan.windows.front.find(([u])=>u>=l+w/2 && u<=r+w/2) ?? plan.windows.front[0];
-  const [centre,width,sill]=window;
-  const balcony=plan.balcony;
-  const mount=plan.windows.back ? 'back' : plan.faces.includes('right') ? 'right' : 'left';
-  const zx=(l+r)/2-w/2, zz=(b+f)/2-d/2;
-  const splitAt={back:[zx,h-.54,-Z+.30,0],right:[w/2-.30,h-.54,zz,-Math.PI/2],
-    left:[-w/2+.30,h-.54,zz,Math.PI/2]}[mount];
-  const boilerAt={back:[(kl+kr)/2-w/2,1.25,-Z+.30,0],right:[w/2-.30,1.25,(kb+kf)/2-d/2,-Math.PI/2],
-    left:[-w/2+.30,1.25,(kb+kf)/2-d/2,Math.PI/2]}[mount];
-  return {
-    freestanding:[l+.82-w/2,0,f-.91-d/2],
-    hearth:[l+.42-w/2,0,f-1.53-d/2], hearthYaw:Math.PI/2,
-    boiler:boilerAt.slice(0,3), boilerYaw:boilerAt[3],
-    split:splitAt.slice(0,3), splitYaw:splitAt[3],
-    outdoor:[balcony ? balcony[0]-w/2-balcony[1]/2+.67 : l+.62,balcony ? .009 : 1.02,d/2+(balcony ? balcony[2]*.68 : .43)],
-    outdoorYaw:0, bracket:!balcony,
-    mount:{side:mount,at:mount==='back' ? zx : zz,exposed:mount!=='left'},
-    window:[centre-w/2+Math.max(0,width/2-.55),Math.max(sill+.32,.77),d/2-.13],windowYaw:0,
-  };
-}
-
 export function furnishApartment(to,m,models,plan) {
   const [w,d]=plan.size;
   const fitting={...m,paint:mat(0xd5cec0),cut:mat(0xe2cbb0),door:mat(0xaf8466,{map:m.floor.map,roughness:.62}),board:mat(0xafa899),
@@ -196,7 +166,7 @@ export function furnishApartment(to,m,models,plan) {
       cupboard(to,fitting,r-.31,b+(f-b)*.34,Math.min(1.22,(f-b)*.55),.49,1.75,-Math.PI/2);
     } else if (key==='bath' || key==='bath2') bathroom(to,fitting,rect);
     else if (key==='kitchen') kitchen(to,fitting,rect);
-    else if (['studio','open','living'].includes(key)) living(to,fitting,models,rect,key);
+    else if (isLivingRoom(key)) living(to,fitting,models,rect,key);
     const name=roomName(key);
     if (name) labels.push({label:name,anchor:group(to,x,.50,z+.23)});
   }
