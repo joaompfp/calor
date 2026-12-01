@@ -1,8 +1,8 @@
-import { box, group, mat, skin, surface } from './house-mesh.js?v=24fbd3c5ef';
-import { FACADE_DEPTH, facadePoint, faceLength, PARTY_CUT, sideFrame, STAIR, STOREY } from './apartment-plan.js?v=24fbd3c5ef';
-import { furnishApartment } from './apartment-interior.js?v=24fbd3c5ef';
-import { appliancePositions } from './apartment-equipment.js?v=24fbd3c5ef';
-import { cladWall, COAT, windowFrames } from './house-fabric.js?v=24fbd3c5ef';
+import { box, group, mat, skin, surface } from './house-mesh.js?v=cc39560690';
+import { FACADE_DEPTH, facadePoint, faceLength, PARTY_CUT, sideFrame, STAIR, STOREY } from './apartment-plan.js?v=cc39560690';
+import { furnishApartment } from './apartment-interior.js?v=cc39560690';
+import { appliancePositions } from './apartment-equipment.js?v=cc39560690';
+import { cladWall, COAT, windowFrames } from './house-fabric.js?v=cc39560690';
 
 const stair=STAIR, storey=STOREY, STREET=-storey-.06;
 

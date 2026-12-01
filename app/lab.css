@@ -86,6 +86,7 @@
 .plan-heading { margin: 2px 0 7px; }
 #plan-title { margin: 0 0 1px; font-size: 15px; font-weight: 800; }
 #dwellingHint { color: #40574e; font-size: 12px; }
+.plan-upload-link { display: table; margin-top: 3px; color: #24483a; font-size: 13px; font-weight: 700; text-underline-offset: 3px; text-decoration: underline; border: 0; }
 .plan-picker { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-bottom: 12px; }
 .plan-picker button { display: grid; grid-template-columns: 43px 1fr; align-items: center; gap: 5px; min-height: 55px; padding: 5px; border: 1px solid #cbd4c9; border-radius: 7px; background: #fdfcf5; color: #2b453a; text-align: left; }
 .plan-picker button[aria-pressed=true] { border-color: #567866; background: #e4ede0; }
@@ -164,6 +165,10 @@
   .lab[data-settings=open] .model-notes { z-index: 0; }
   .lab-results { padding: 28px 14px 80px; }
   .lab-results .stats { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) {
+  .stage-brand svg { display: none; }
+  .stage-brand { padding-inline: 8px; }
 }
 @media (max-width: 359px) {
   .stage-header { padding-inline: 9px; }

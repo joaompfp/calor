@@ -8,6 +8,8 @@ A cena 3D abre no corte de um apartamento T3. Em "Escolher planta", o seletor te
 
 Os aquecedores móveis e as unidades interiores aparecem na sala. No aquecimento a gás, a maquete mostra a caldeira na zona da cozinha e os radiadores de água na sala e nos quartos. As posições são ilustrativas; o cálculo térmico continua a abranger toda a habitação.
 
+Em https://joao.date/calor/plantas/ podes abrir um JPG ou PNG de um apartamento ou escolher um esquema do catálogo, já à escala. Para uma imagem própria, marca o contorno, indica uma medida conhecida e confirma como o apartamento confina com o exterior. As medições e o balanço térmico correm no browser, sem enviar a imagem, sem a guardar no endereço e sem recorrer a IA. A página recebe as temperaturas, os preços e o isolamento do cenário de origem; a estimativa da planta fica nessa página.
+
 ## O que a página responde
 
 O cenário de partida é um apartamento T3 de 80 m² úteis em piso intermédio, sem isolamento e com vidro simples, com 2,5 ocupantes. O Eurostat (EU-SILC 2024, `ilc_lvho01`) regista 49% das pessoas em apartamentos em Portugal. Os Censos 2021 colocam 51,9% dos alojamentos familiares clássicos entre 60 e 119 m². A cada planta corresponde uma área útil, uma soma de vãos e uma ocupação de partida. Escolher a planta no seletor muda esses três valores, e com eles todas as contas. A área e os restantes valores continuam ajustáveis.
@@ -33,7 +35,7 @@ Para abrir a app local, servir `app/` no caminho `/calor/`:
 site=$(mktemp -d) && ln -s "$PWD/app" "$site/calor" && python3 -m http.server --bind 127.0.0.1 --directory "$site" 8791
 ```
 
-A calculadora abre em http://127.0.0.1:8791/calor/. Os testes `python3 tools/check_house.py`, `python3 tools/check_retrofit.py` e `python3 tools/check_app.py` usam um servidor temporário próprio. Requer Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
+A calculadora abre em http://127.0.0.1:8791/calor/. Os testes `python3 tools/check_house.py`, `python3 tools/check_retrofit.py`, `python3 tools/check_app.py` e `python3 tools/check_import.py` usam um servidor temporário próprio. Requerem Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). O teste de importação usa também Pillow para gerar um PNG. `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
 
 A cena é servida pelo próprio site, com Three.js 0.183.2 e meshoptimizer 1.2.0 (MIT). Os materiais, o céu HDR e os modelos CC0 estão em [`app/media/casa/`](app/media/casa/README.md), com os créditos dos autores.
 
@@ -55,7 +57,8 @@ app/expected.json     fixture gerada pelo calc.py, lida pelo teste
 app/index.html        calculadora
 app/metodo/           equações, grandezas, casa de partida, fontes
 app/investimento/     custo das obras, com retorno
-app/style.css         folha de estilos das três páginas
+app/plantas/          importação local, medição e estimativa de apartamentos
+app/style.css         folha de estilos partilhada
 app/test_model.mjs    teste de paridade
 gen_metodo.py         gera app/metodo/index.html (equações em KaTeX)
 tools/gen_house.py    desenha o corte da casa em SVG

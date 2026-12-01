@@ -1,10 +1,10 @@
-import { mountSettings } from './settings-panel.js?v=24fbd3c5ef';
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey } from './model.js?v=24fbd3c5ef';
-import { planDefaults, planFor, planName } from './apartment-plan.js?v=24fbd3c5ef';
-import { drawPlan, mountPlanPicker } from './plan-picker.js?v=24fbd3c5ef';
-import { EL, FLAT_EL } from './house-geo.js?v=24fbd3c5ef';
-import { envelopeAppearance, envelopeCaption } from './house-envelope.js?v=24fbd3c5ef';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=24fbd3c5ef';
+import { mountSettings } from './settings-panel.js?v=cc39560690';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey } from './model.js?v=cc39560690';
+import { planDefaults, planFor, planName } from './apartment-plan.js?v=cc39560690';
+import { drawPlan, mountPlanPicker } from './plan-picker.js?v=cc39560690';
+import { EL, FLAT_EL } from './house-geo.js?v=cc39560690';
+import { envelopeAppearance, envelopeCaption } from './house-envelope.js?v=cc39560690';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=cc39560690';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -1025,7 +1025,7 @@ function updatePreview(result, system) {
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=24fbd3c5ef').then(({ mountHouse }) => {
+import('./house-view.js?v=cc39560690').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
 }).catch((error) => console.info('Vista 2D disponível:', error.message));

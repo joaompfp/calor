@@ -219,6 +219,7 @@ HTML = f"""<!DOCTYPE html>
 <nav class="subnav" aria-label="Calculadora do calor">
   <div class="wrap subnav-in">
     <a href="/calor/" data-carry>Calculadora</a>
+    <a href="/calor/plantas/" data-carry>Plantas</a>
     <a href="/calor/metodo/" class="on" aria-current="page">Método</a>
     <a href="/calor/investimento/" data-carry>Investimento</a>
   </div>

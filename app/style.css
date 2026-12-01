@@ -430,7 +430,7 @@ body.past .minibar{transform:translateY(0)}
 
 /* ---------- subnav do mini-site ---------- */
 .subnav{border-bottom:1px solid var(--border)}
-.subnav-in{display:flex;gap:26px;padding-top:9px;padding-bottom:9px;overflow-x:auto}
+.subnav-in{display:flex;flex-wrap:wrap;gap:4px clamp(12px,2.1vw,26px);padding-top:9px;padding-bottom:9px}
 .subnav a{font-size:.86rem;font-weight:600;color:var(--muted);border:0;padding:1px 0 4px;border-bottom:2px solid transparent;white-space:nowrap}
 .subnav a:hover{color:var(--ink)}
 .subnav a.on{color:var(--accent);border-bottom-color:var(--accent)}

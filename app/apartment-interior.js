@@ -1,7 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=24fbd3c5ef';
-import { media } from './house-materials.js?v=24fbd3c5ef';
-import { isLivingRoom, PARTITION_CUT, PARTITION_DEPTH, planPartitions, roomName } from './apartment-plan.js?v=24fbd3c5ef';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=cc39560690';
+import { media } from './house-materials.js?v=cc39560690';
+import { isLivingRoom, PARTITION_CUT, PARTITION_DEPTH, planPartitions, roomName } from './apartment-plan.js?v=cc39560690';
 import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
 
 const soft = (to,m,x,y,z,w,h,d) => mesh(to,new RoundedBoxGeometry(w,h,d,2,.05),m,x,y,z);

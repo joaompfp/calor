@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Importar uma planta · Calor</title>
+<meta name="description" content="Estima o custo de aquecer ou arrefecer um apartamento a partir da planta. Mede as fachadas no browser com um JPG, PNG ou exemplo do Calor.">
+<link rel="canonical" href="https://joao.date/calor/plantas/">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=Crimson+Pro:wght@400;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/calor/style.css?v=cc39560690">
+<link rel="stylesheet" href="/calor/plantas/import.css?v=cc39560690">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b3312d'/%3E%3Cpath d='M7 18l9-7 9 7v7H7z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3C/svg%3E">
+</head>
+<body class="plant-import">
+<header class="site-header">
+  <nav class="nav container" aria-label="joao.date">
+    <a href="/" class="brand">joao.date</a>
+    <ul class="nav-links">
+      <li><a href="/textos/">Textos</a></li>
+      <li><a href="/projectos/">Projectos</a></li>
+      <li><a href="/calor/" class="active" data-carry>calor</a></li>
+    </ul>
+  </nav>
+</header>
+<nav class="subnav" aria-label="Calculadora do calor">
+  <div class="wrap subnav-in">
+    <a href="/calor/" data-carry>Calculadora</a>
+    <a href="/calor/plantas/" class="on" aria-current="page">Plantas</a>
+    <a href="/calor/metodo/" data-carry>Método</a>
+    <a href="/calor/investimento/" data-carry>Investimento</a>
+  </div>
+</nav>
+<main class="wrap import-main" id="main">
+  <header class="import-intro">
+    <h1>Importar uma planta</h1>
+    <p class="deck">Estima o custo de aquecer ou arrefecer um apartamento.</p>
+    <fieldset id="plan-inputs" class="import-inputs" disabled>
+      <legend class="import-sr">Escolher planta</legend>
+      <div>
+        <p id="file-label" class="import-label">Planta própria</p>
+        <div class="import-file">
+          <input id="file" type="file" accept="image/jpeg,image/png" aria-labelledby="file-action file-label" aria-describedby="file-help import-privacy">
+          <span id="file-action">Escolher ficheiro</span>
+          <span id="file-name"></span>
+        </div>
+        <p class="import-muted" id="file-help">JPG ou PNG, até 15 MB</p>
+      </div>
+      <div>
+        <label for="example">Exemplos do Calor</label>
+        <select id="example"><option value="" selected disabled>Escolher um exemplo</option></select>
+      </div>
+    </fieldset>
+    <div class="import-note import-muted">
+      <p id="import-privacy">A tua imagem fica no browser.</p>
+      <a id="estimate-link" href="#estimate-title" hidden>Ver estimativa</a>
+    </div>
+    <p id="status" class="import-muted" role="status" hidden></p>
+    <noscript><p>Activa o JavaScript para medir e calcular no browser.</p></noscript>
+  </header>
+  <div id="work" class="import-work" hidden>
+    <section class="import-drawing" aria-labelledby="drawing-title">
+      <h2 id="drawing-title">Contorno do apartamento</h2>
+      <div class="import-actions">
+        <button id="outline" type="button" aria-pressed="false" aria-controls="scan">Marcar contorno</button>
+        <button id="exclude" type="button" aria-pressed="false" aria-controls="scan" disabled>Excluir área</button>
+        <button id="undo" type="button" disabled>Desfazer exclusão</button>
+      </div>
+      <div id="scan-frame">
+        <p id="hint" class="import-muted" role="status"></p>
+        <p class="import-sr" id="scan-keys">No teclado, usa as setas para mover o ponto, Shift para avançar mais depressa e Enter para marcar. Escape cancela a marcação.</p>
+        <canvas id="scan" tabindex="0" aria-label="Planta do apartamento" aria-describedby="hint scan-keys"></canvas>
+      </div>
+      <p id="measurements" class="import-measurements" aria-live="polite"></p>
+      <fieldset id="measure" disabled>
+        <legend>Escala da planta</legend>
+        <div class="import-fields">
+          <label>Medição<select id="scale-type"><option value="area">Área útil do apartamento</option><option value="line">Comprimento conhecido</option><option value="room">Área indicada numa divisão</option></select></label>
+          <label><span id="scale-unit">Área útil (m²)</span><input id="scale-value" type="number" min="0.1" max="1000" step="any" inputmode="decimal"></label>
+        </div>
+        <button id="scale-pick" type="button" aria-pressed="false" aria-controls="scan" hidden>Marcar na planta</button>
+      </fieldset>
+    </section>
+    <section class="import-estimate" aria-labelledby="estimate-title">
+      <h2 id="estimate-title">Estimativa</h2>
+      <div id="result" class="import-result" aria-live="polite"></div>
+      <fieldset id="boundaries" disabled>
+        <legend>Exposição ao exterior</legend>
+        <div class="import-checks" role="group" aria-label="Lados da planta que dão para a rua">
+          <p>Que lados dão para a rua?</p>
+          <label><input id="top" type="checkbox"> Cima</label>
+          <label><input id="right" type="checkbox"> Direita</label>
+          <label><input id="bottom" type="checkbox"> Baixo</label>
+          <label><input id="left" type="checkbox"> Esquerda</label>
+        </div>
+        <label>Acima do apartamento<select id="above"><option value="unknown">Por confirmar (comparar)</option><option value="flat">Outro apartamento</option><option value="roof">Cobertura exposta</option></select></label>
+      </fieldset>
+      <fieldset id="comfort" disabled>
+        <legend>Conforto</legend>
+        <div class="import-fields">
+          <label>Época<select id="season"><option value="heat">Inverno</option><option value="cool">Verão</option></select></label>
+          <label>Isolamento<select id="preset"><option value="hoje">Sem isolamento</option><option value="meio">Vidro duplo e cobertura isolada</option><option value="reab">Reabilitação</option></select></label>
+          <label>Temperatura interior (°C)<input id="target" type="number" min="5" max="40" step="any" inputmode="decimal"></label>
+          <label>Temperatura exterior (°C)<input id="outdoor" type="number" min="-20" max="55" step="any" inputmode="decimal"></label>
+        </div>
+      </fieldset>
+      <details id="details" hidden>
+        <summary>Hipóteses e valores editáveis</summary>
+        <p id="assumptions" class="import-muted"></p>
+        <div class="import-fields">
+          <label>Área de vãos (m²)<input id="windows" type="number" min="0" step="any" inputmode="decimal" placeholder="Estimativa por área útil"></label>
+          <label>Pé-direito (m)<input id="ceiling" type="number" min="1.7" max="5" step="any" inputmode="decimal"></label>
+          <label>Comprimento de fachada (m)<input id="facade" type="number" min="0.1" max="300" step="any" inputmode="decimal" placeholder="Medido na planta"></label>
+          <label>Ocupantes<input id="people" type="number" min="0" max="30" step="any" inputmode="decimal"></label>
+          <label>Electricidade (€/kWh)<input id="price" type="number" min="0.01" max="1" step="any" inputmode="decimal"></label>
+          <label>Climatização (h/dia)<input id="hours" type="number" min="2" max="24" step="any" inputmode="decimal"></label>
+        </div>
+        <p class="import-muted">O contorno é rectangular. As exclusões descontam área; se alterarem a fachada, corrige o comprimento. Assume-se que os vizinhos estão à mesma temperatura. As trocas com o solo e as escadas comuns ficam fora da conta.</p>
+        <p class="import-muted">Os preços repetem o dia calculado durante 30 dias, sem custos fixos. A planta não indica o isolamento, a ventilação ou a protecção solar.</p>
+      </details>
+    </section>
+  </div>
+  <details class="import-sources">
+    <summary>Plantas de referência em PDF</summary>
+    <p class="import-muted">Abrem na fonte. Para medir no Calor, usa um recorte em JPG ou PNG.</p>
+    <ul>
+      <li><a href="https://repositorio-aberto.up.pt/bitstream/10216/135164/2/485036.pdf#page=46" target="_blank" rel="noopener noreferrer">Apartamento em Amarante · Universidade do Porto</a></li>
+      <li><a href="https://ria.ua.pt/bitstream/10773/14958/1/Simula%c3%a7%c3%a3o%20do%20comportamento%20t%c3%a9rmico%20e%20energ%c3%a9tico%20de%20edif%c3%adcios%20de%20adobe.pdf#page=65" target="_blank" rel="noopener noreferrer">Casa de adobe, três pisos · Universidade de Aveiro</a></li>
+      <li><a href="https://images.zome.pt/venture/mapaAcabamentos/2/0/2/4/0/4/1/6/empreendimentonunopereiramapa_20240416180724.pdf#page=4" target="_blank" rel="noopener noreferrer">Apartamentos em Gaia · Brochura Zome</a></li>
+    </ul>
+  </details>
+  <footer class="import-footer"><a href="/calor/metodo/" data-carry>Método de cálculo</a> · <a href="https://github.com/joaompfp/calor">Código no GitHub</a></footer>
+</main>
+<script type="module" src="/calor/plantas/import.js?v=cc39560690"></script>
+</body>
+</html>

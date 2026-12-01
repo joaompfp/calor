@@ -1,4 +1,4 @@
-import { FACADE_DEPTH, isLivingRoom, PARTITION_CUT, PARTITION_DEPTH, PARTY_CUT } from './apartment-plan.js?v=24fbd3c5ef';
+import { FACADE_DEPTH, isLivingRoom, PARTITION_CUT, PARTITION_DEPTH, PARTY_CUT } from './apartment-plan.js?v=cc39560690';
 
 // Choose positions in floor-plan metres. Convert once, at the scene boundary.
 export function appliancePositions(plan,h) {
