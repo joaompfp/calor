@@ -4,6 +4,23 @@ import { appliancePositions, furnishApartment } from './apartment-interior.js?v=
 
 const stair=STAIR, storey=STOREY, STREET=-storey-.06;
 
+function facadeWindow(wall,m,x,width,bottom,top) {
+  const y=(bottom+top)/2,tall=top-bottom;
+  const sill=bottom>.1?m.stone:m.steel;
+  skin(wall,sill,x,bottom-.036,.039,width+.13,.067,.38,1.4);
+  const details=[];
+  for (const u of [x-width/2+.035,x,x+width/2-.035]) details.push(box(wall,m.steel,u,y,.026,.062,tall,.155));
+  for (const yy of [bottom+.035,top-.035]) details.push(box(wall,m.steel,x,yy,.026,width,.063,.155));
+  box(wall,m.glass,x,y,.021,width-.11,tall-.093,.017).castShadow=false;
+  const second=box(wall,m.outerPane,x,y,.067,width-.11,tall-.093,.012);
+  second.castShadow=false;
+  box(wall,m.stone,x,top+.048,.134,width+.135,.098,.066);
+  const blind=group(wall,x,top-.076,.130);
+  box(blind,m.roller,0,-.5,0,width-.12,1,.035);
+  for (let i=1;i<15;i++) box(blind,m.slats,0,-i/15,.021,width-.13,.009,.012);
+  return {details,second,blind,tall};
+}
+
 export function buildApartment(scene,common,models,plan,h) {
   const [w,d]=plan.size;
   const X=w/2, Z=d/2, stairX=-X-stair/2;
@@ -26,28 +43,16 @@ export function buildApartment(scene,common,models,plan,h) {
     const windows=[];
     let edge=-half;
     for (const [x,width,bottom,top] of openings) {
-      const a=x-width/2,b=x+width/2,y=(top+bottom)/2,tall=top-bottom;
+      const a=x-width/2,b=x+width/2;
       solid(edge,a,0,h);
       solid(a,b,0,bottom,height<h && bottom>.1 ? bottom : height);
       solid(a,b,top,h);
       edge=b;
-      const sill = bottom > .1 ? m.stone : m.steel;
       if (height<h) {
         box(wall,m.steel,x,height+.028,.036,width,.035,.15);
         continue;
       }
-      skin(wall,sill,x,bottom-.036,.039,width+.13,.067,.38,1.4);
-      const details=[];
-      for (const u of [a+.035,x,b-.035]) details.push(box(wall,m.steel,u,y,.026,.062,tall,.155));
-      for (const yy of [bottom+.035,top-.035]) details.push(box(wall,m.steel,x,yy,.026,width,.063,.155));
-      box(wall,m.glass,x,y,.021,width-.11,tall-.093,.017).castShadow=false;
-      const second=box(wall,m.outerPane,x,y,.067,width-.11,tall-.093,.012);
-      second.castShadow=false;
-      box(wall,m.stone,x,top+.048,.134,width+.135,.098,.066);
-      const blind=group(wall,x,top-.076,.130);
-      box(blind,m.roller,0,-.5,0,width-.12,1,.035);
-      for (let i=1;i<15;i++) box(blind,m.slats,0,-i/15,.021,width-.13,.009,.012);
-      windows.push({details,second,blind,tall});
+      windows.push(facadeWindow(wall,m,x,width,bottom,top));
     }
     solid(edge,half,0,h);
     return windows;
