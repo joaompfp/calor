@@ -1,5 +1,5 @@
-import { detectEnvelope, detectRooms, measurements, roomAt, SIDES } from './scan.js?v=cc39560690';
-import { ScanView, rectangle, inside } from './scan-view.js?v=cc39560690';
+import { detectEnvelope, detectRooms, measurements, roomAt, SIDES } from './scan.js?v=60cc570ef9';
+import { ScanView, rectangle, inside } from './scan-view.js?v=60cc570ef9';
 
 const PARTITION_SHARE = 0.04;
 const SCALE_UNITS = { area: 'Área útil (m²)', line: 'Comprimento (m)', room: 'Área da divisão (m²)' };

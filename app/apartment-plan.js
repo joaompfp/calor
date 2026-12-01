@@ -1,4 +1,4 @@
-import raw from './plan-data.js?v=cc39560690';
+import raw from './plan-data.js?v=60cc570ef9';
 
 // Coordinates in plans.json are in metres, [x,z] from the back-left corner.
 // Exposed sides are exactly those with openings in this catalogue.

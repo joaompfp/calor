@@ -1,4 +1,4 @@
-import { box, group, skin } from './house-mesh.js?v=cc39560690';
+import { box, group, skin } from './house-mesh.js?v=60cc570ef9';
 
 // Modelled construction details. Dimensions are illustrative, independent of U.
 export const COAT = .135;

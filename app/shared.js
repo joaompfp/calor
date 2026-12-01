@@ -1,9 +1,9 @@
 // Estado, formato e endereco partilhados pelas tres paginas.
 // A calculadora, o metodo e o investimento leem a mesma query string.
 
-import { COOL_SOURCES, DEFAULTS, DWELLINGS, SOURCE_DEFS } from './model.js?v=cc39560690';
+import { COOL_SOURCES, DEFAULTS, DWELLINGS, SOURCE_DEFS } from './model.js?v=60cc570ef9';
 
-import { planDefaults, planFor, planName } from './apartment-plan.js?v=cc39560690';
+import { planDefaults, planFor, planName } from './apartment-plan.js?v=60cc570ef9';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

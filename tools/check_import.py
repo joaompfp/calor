@@ -40,6 +40,7 @@ def cost(page, exposure='flat', equipment='el'):
 def open_import(page, base):
     response = page.goto(f'{base}plantas/', wait_until='domcontentloaded')
     assert response.status == 200
+    expect(page.locator('script[src="/js/u/script.js"]')).to_have_count(0)
     expect(page.locator('[data-exposure=flat]')).to_be_visible()
     page.evaluate('document.fonts.ready')
     expect(page.get_by_role('button', name='Escolher ficheiro Planta própria')).to_be_visible()

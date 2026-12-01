@@ -1,6 +1,6 @@
-import { APARTMENT_PLANS, REFERENCE_PLAN, planName } from '../apartment-plan.js?v=cc39560690';
-import { drawPlan } from '../plan-picker.js?v=cc39560690';
-import { fmt } from '../shared.js?v=cc39560690';
+import { APARTMENT_PLANS, REFERENCE_PLAN, planName } from '../apartment-plan.js?v=60cc570ef9';
+import { drawPlan } from '../plan-picker.js?v=60cc570ef9';
+import { fmt } from '../shared.js?v=60cc570ef9';
 
 const sideOnDrawing = { back: 'top', front: 'bottom', left: 'left', right: 'right' };
 const svgNS = 'http://www.w3.org/2000/svg';

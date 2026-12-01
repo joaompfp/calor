@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { HDRLoader } from './vendor/three-0.183.2/HDRLoader.js';
-import { media } from './house-materials.js?v=cc39560690';
+import { media } from './house-materials.js?v=60cc570ef9';
 
 export function placeMarker(marker, point, camera, width, height) {
   const p = point.project(camera);

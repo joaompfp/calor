@@ -1,5 +1,5 @@
-import { compute, DEFAULTS } from '../model.js?v=cc39560690';
-import { DEVICE_NAMES, autoDec, fmt } from '../shared.js?v=cc39560690';
+import { compute, DEFAULTS } from '../model.js?v=60cc570ef9';
+import { DEVICE_NAMES, autoDec, fmt } from '../shared.js?v=60cc570ef9';
 
 // The drawing supplies area and façade length; the owner confirms the rest.
 export function estimatedGlazing(area, facadeArea) {

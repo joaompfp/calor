@@ -1,5 +1,5 @@
-import { APARTMENT_PLANS, planFor, planName, planPartitions, roomName } from './apartment-plan.js?v=cc39560690';
-import { fmt } from './shared.js?v=cc39560690';
+import { APARTMENT_PLANS, planFor, planName, planPartitions, roomName } from './apartment-plan.js?v=60cc570ef9';
+import { fmt } from './shared.js?v=60cc570ef9';
 
 const NS='http://www.w3.org/2000/svg';
 function node(tag,attrs={},label) {

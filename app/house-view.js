@@ -1,14 +1,14 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { GLTFLoader } from './vendor/three-0.183.2/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshoptimizer-1.2.0/decoder.js';
-import { buildApartment } from './apartment-building.js?v=cc39560690';
-import { planFor, planName } from './apartment-plan.js?v=cc39560690';
-import { buildHouse, flowAnchor, HOUSE } from './house-shell.js?v=cc39560690';
-import { buildEquipment } from './house-objects.js?v=cc39560690';
-import { makeMarkers, makeStage } from './house-render.js?v=cc39560690';
-import { makeFlux } from './house-flux.js?v=cc39560690';
-import { makeMaterials } from './house-materials.js?v=cc39560690';
-import { buildSite } from './house-site.js?v=cc39560690';
+import { buildApartment } from './apartment-building.js?v=60cc570ef9';
+import { planFor, planName } from './apartment-plan.js?v=60cc570ef9';
+import { buildHouse, flowAnchor, HOUSE } from './house-shell.js?v=60cc570ef9';
+import { buildEquipment } from './house-objects.js?v=60cc570ef9';
+import { makeMarkers, makeStage } from './house-render.js?v=60cc570ef9';
+import { makeFlux } from './house-flux.js?v=60cc570ef9';
+import { makeMaterials } from './house-materials.js?v=60cc570ef9';
+import { buildSite } from './house-site.js?v=60cc570ef9';
 
 const CAMERAS = {
   house: { whole:[.51,.24],cut:[.51,.62] },

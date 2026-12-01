@@ -1,9 +1,9 @@
-import { COOL, DEFAULTS, ISO, PRESETS, presetKey } from '../model.js?v=cc39560690';
-import { carryLinks, fmt, parseState } from '../shared.js?v=cc39560690';
-import { mountEditor } from './editor.js?v=cc39560690';
-import { drawEstimate, estimatedGlazing } from './estimate.js?v=cc39560690';
-import { fillExamplePicker, makeExample } from './examples.js?v=cc39560690';
-import { decodePlan } from './scan-view.js?v=cc39560690';
+import { COOL, DEFAULTS, ISO, PRESETS, presetKey } from '../model.js?v=60cc570ef9';
+import { carryLinks, fmt, parseState } from '../shared.js?v=60cc570ef9';
+import { mountEditor } from './editor.js?v=60cc570ef9';
+import { drawEstimate, estimatedGlazing } from './estimate.js?v=60cc570ef9';
+import { fillExamplePicker, makeExample } from './examples.js?v=60cc570ef9';
+import { decodePlan } from './scan-view.js?v=60cc570ef9';
 
 const $ = id => document.getElementById(id);
 const { state: starting, sys } = parseState();
