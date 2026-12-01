@@ -1,11 +1,18 @@
-import { DEFAULTS } from './model.js?v=f1f842838b';
+import { DEFAULTS } from './model.js?v=ad861ca528';
 
-const fields = {roof:'uRoof',walls:'uWall',floor:'uFloor',win:'uWin'};
+export function envelopeAppearance(state) {
+  const improved=field=>state[field]<DEFAULTS[field]-.001;
+  const house=state.dwelling==='house';
+  return {walls:improved('uWall'),win:improved('uWin'),roof:house && improved('uRoof'),
+    floor:house && improved('uFloor'),shade:state.shade};
+}
 
-export function envelopeMaterials(state) {
-  const quality = Object.fromEntries(Object.entries(fields).map(([part,field]) => {
-    const delta = state[field] - DEFAULTS[field];
-    return [part,Math.abs(delta) < .001 ? 'base' : delta < 0 ? 'lower' : 'higher'];
-  }));
-  return {...quality,shade:state.shade};
+const works=new Intl.ListFormat('pt-PT',{type:'conjunction'});
+export function envelopeCaption({walls,win,roof,floor}) {
+  const items=[];
+  if (win) items.push('vidro duplo com caixilhos novos');
+  if (walls) items.push('isolamento exterior das paredes');
+  if (roof) items.push('isolamento sob as telhas');
+  if (floor) items.push('isolamento do pavimento');
+  return items.length ? `Na maquete: ${works.format(items)}.` : 'Envolvente de referência da maquete.';
 }

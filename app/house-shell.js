@@ -1,6 +1,7 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=f1f842838b';
-import { BRICK, OCHRE, media } from './house-materials.js?v=f1f842838b';
+import { box, group, mat, mesh, round, skin, surface } from './house-mesh.js?v=ad861ca528';
+import { media } from './house-materials.js?v=ad861ca528';
+import { cladWall, COAT, windowFrames } from './house-fabric.js?v=ad861ca528';
 
 export const HOUSE = Object.freeze({ w: 10.12, d: 7.91, h: 2.6, rise: 1.48 });
 const { w, d, h, rise } = HOUSE;
@@ -8,8 +9,14 @@ const { w, d, h, rise } = HOUSE;
 function facade(to, m, x, z, yaw, length, openings) {
   const wall = group(to, x, 0, z);
   wall.rotation.y = yaw;
+  const sections=[];
   const solid = (a, b, y1, y2) => {
-    if (b > a && y2 > y1) skin(wall, m.plaster, (a+b)/2, (y1+y2)/2, 0, b-a, y2-y1, .30, 1.8);
+    if (b <= a || y2 <= y1) return;
+    skin(wall, m.plaster, (a+b)/2, (y1+y2)/2, 0, b-a, y2-y1, .30, 1.8);
+    // One facade takes the corner return, avoiding coincident render faces.
+    const corner=z!==0 ? .15+COAT : .15;
+    const start=a===-length/2 ? a-corner : a, end=b===length/2 ? b+corner : b;
+    sections.push(cladWall(wall,m,start,end,y1,y2));
   };
   const windows = [];
   const pilaster = (a,b) => {
@@ -36,15 +43,11 @@ function facade(to, m, x, z, yaw, length, openings) {
       }
       continue;
     }
-    const trim = [];
-    for (const edge of [a+.048,b-.048]) trim.push(box(wall,m.frame,edge,y,0,.096,height,.28));
-    for (const edge of [bottom+.044,top-.044]) trim.push(box(wall,m.frame,u,edge,0,width,.088,.28));
-    trim.push(box(wall,m.frame,u,y,0,.057,height,.29));
-    skin(wall,m.paving,u,bottom-.045,.039,width+.18,.09,.46,2.24);
-    for (const xx of [a-.042,b+.042]) box(wall,m.slab,xx,y,.148,.105,height,.061);
-    box(wall,m.slab,u,top+.037,.145,width+.18,.105,.079);
-    box(wall,m.frame,u,y+.19,.028,width-.12,.032,.29);
-    box(wall,m.glass,u,y,-.052,width-.13,height-.12,.014).castShadow = false;
+    const glazing=windowFrames(wall,m,u,width,bottom,top);
+    const sill=skin(wall,m.paving,u,bottom-.045,.039,width+.18,.09,.46,2.24);
+    const trim=group(wall);
+    for (const xx of [a-.042,b+.042]) box(trim,m.slab,xx,y,.148,.105,height,.061);
+    box(trim,m.slab,u,top+.037,.145,width+.18,.105,.079);
     const curtain = new T.PlaneGeometry(width-.13,height-.10,24,1);
     const attr = curtain.attributes.position;
     for (let i=0; i<attr.count; i++) attr.setZ(i,.052*Math.cos(attr.getX(i)*33));
@@ -52,7 +55,7 @@ function facade(to, m, x, z, yaw, length, openings) {
     mesh(wall,curtain,m.curtain,u,y,-.182,false);
     // Fixed side shutters leave the glass visible. Roll-down exterior shade is adjustable.
     for (const sign of [-1,1]) {
-      const shutter = group(wall,u+sign*(width/2+.226),y,.177);
+      const shutter = group(trim,u+sign*(width/2+.226),y,.177);
       shutter.rotation.y=sign*.10;
       box(shutter,m.frame,0,0,0,.35,height+.055,.031);
       for (let j=0;j<12;j++) {
@@ -60,16 +63,24 @@ function facade(to, m, x, z, yaw, length, openings) {
       }
       for (const pad of [-.161,.161]) box(shutter,m.shade,pad,0,.027,.026,height+.055,.021);
     }
-    const pane = box(wall,m.outerPane,u,y,.070,width-.11,height-.10,.024);
-    pane.castShadow = false;
-    const blind = group(wall,u,top+.10,.23);
+    const blind = group(trim,u,top+.10,.23);
     box(blind,m.shade,0,-.49,0,width+.05,.98,.054);
     for (let j=1;j<=8;j++) box(blind,m.slats,0,-j/9,.034,width+.05,.017,.018);
-    windows.push({ trim, pane, blind, height });
+    windows.push((improved,clad,shade) => {
+      glazing(improved);
+      trim.position.z=clad?COAT:0;
+      sill.position.z=.039+trim.position.z/2;
+      sill.scale.z=1+trim.position.z/.46;
+      blind.visible=shade<.995;
+      blind.scale.y=(height+.11)*(1-shade);
+    });
   }
   solid(last,length/2,0,h);
   pilaster(last,length/2);
-  return windows;
+  return ({walls,win,shade}) => {
+    for (const section of sections) section.visible=walls;
+    for (const update of windows) update(win,walls,shade);
+  };
 }
 
 function gable(to, m, x) {
@@ -78,32 +89,46 @@ function gable(to, m, x) {
 }
 
 function roof(to, m, x, width, complete = false) {
-  const run = d/2+.34, pitch = Math.atan2(rise,run), length = Math.hypot(rise,run);
-  const top = group(to,x,h+rise,0);
+  const run=d/2+.34,pitch=Math.atan2(rise,run),length=Math.hypot(rise,run),extra=.155;
+  const top=group(to,x,h+rise,0), ridge=group(top), layers=[], covers=[];
   for (const sign of [-1,1]) {
-    const slope = group(top);
-    slope.rotation.x = sign*pitch;
-    const z = sign*length/2;
+    const slope=group(top);
+    slope.rotation.x=sign*pitch;
+    const z=sign*length/2, cover=group(slope), layer=group(slope);
+    layers.push(layer); covers.push(cover);
     box(slope,m.roof,0,-.14,z,width-.13,.22,length-.15);
     box(slope,m.section,0,-.27,z,width-.08,.08,length-.17);
-    surface(slope,m.roofTile,0,.015,z,width,length,4,[Math.ceil(width*18),78]);
-    box(slope,m.clay,0,-.025,sign*(length-.063),width,.068,.122);
-    for (const end of [-1,1]) round(slope,m.clay,end*(width/2-.038),.041,z,.075,length).rotation.x=Math.PI/2;
+    box(layer,m.insulation,0,extra/2-.035,z,width-.065,extra,length-.075);
+    box(layer,m.fascia,0,extra/2-.035,sign*(length-.033),width,extra,.048);
+    for (const end of complete?[-1,1]:[-1]) {
+      box(layer,m.fascia,end*(width/2-.021),extra/2-.035,z,.043,extra,length);
+    }
+    surface(cover,m.roofTile,0,.015,z,width,length,4,[Math.ceil(width*18),78]);
+    box(cover,m.clay,0,-.025,sign*(length-.063),width,.068,.122);
+    for (const end of complete?[-1,1]:[-1]) {
+      round(cover,m.clay,end*(width/2-.038),.041,z,.075,length).rotation.x=Math.PI/2;
+    }
     if (complete) {
-      const gutter = round(slope,m.frame,0,-.131,sign*(length+.047),.079,width+.047);
-      gutter.rotation.z=Math.PI/2;
-      for (const end of [-1,1]) box(slope,m.frame,end*(width*.46),-.071,sign*(length-.035),.045,.16,.17);
+      round(cover,m.frame,0,-.099,sign*(length+.047),.079,width+.047).rotation.z=Math.PI/2;
+      for (const end of [-1,1]) box(cover,m.frame,end*(width*.46),-.071,sign*(length-.035),.045,.16,.17);
     }
   }
   const n=Math.ceil(width/.34);
-  for (let i=0; i<n; i++) {
-    round(top,m.clay,((i+.5)/n-.5)*width,.071,0,.118,width/n+.012).rotation.z=Math.PI/2;
+  for (let i=0;i<n;i++) {
+    round(ridge,m.clay,((i+.5)/n-.5)*width,.071,0,.118,width/n+.012).rotation.z=Math.PI/2;
   }
-  const pole = group(to,x-width*.24,h+rise-.43,-1.36);
-  skin(pole,m.brick,0,.34,0,.59,.85,.53,1.39);
-  box(pole,m.slab,0,.72,0,.69,.09,.66);
-  for (const dx of [-.235,.235]) box(pole,m.brick,dx,.83,0,.114,.18,.41);
-  box(pole,m.clay,0,.96,0,.72,.10,.66);
+  if (complete) {
+    const pole=group(to,x-width*.24,h+rise-.43,-1.36);
+    skin(pole,m.brick,0,.34,0,.59,.85,.53,1.39);
+    box(pole,m.slab,0,.72,0,.69,.09,.66);
+    for (const dx of [-.235,.235]) box(pole,m.brick,dx,.83,0,.114,.18,.41);
+    box(pole,m.clay,0,.96,0,.72,.10,.66);
+  }
+  return (improved) => {
+    for (const cover of covers) cover.position.y=improved?extra:0;
+    for (const layer of layers) layer.visible=improved;
+    ridge.position.y=improved?extra/Math.cos(pitch):0;
+  };
 }
 
 function cutEdge(to, m, x, z, yaw, length) {
@@ -114,8 +139,8 @@ function cutEdge(to, m, x, z, yaw, length) {
   box(edge,m.plaster,0,.16,.19,length,.32,.05);
   // The cut exposes a separate strip outside the wall core when U is lower.
   box(edge,m.section,0,.422,.172,length,.024,.051);
-  const lining = box(edge,m.insulation,0,.226,.277,length,.458,.148);
-  return { edge, lining };
+  const lining=cladWall(edge,m,-length/2,length/2,0,.42,{expose:true,wallFace:.215});
+  return lining;
 }
 
 function furnish(room, m, models) {
@@ -164,52 +189,50 @@ function furnish(room, m, models) {
 
 export function buildHouse(scene, m, models) {
   const plot = group(scene), whole = group(plot), cut = group(plot), rear = group(plot);
-  const windows = [
-    ...facade(rear,m,0,-d/2,Math.PI,w,[[-3.26,1.55,.82,1.88],[2.45,1.82,.85,1.94]]),
-    ...facade(rear,m,-w/2,0,-Math.PI/2,d,[[-.38,1.76,.95,2.07]]),
-    ...facade(whole,m,w/2,0,Math.PI/2,d,[[1.47,1.59,.83,1.99]]),
-    ...facade(whole,m,0,d/2,0,w,[[-2.81,1.92,.85,2.03],[.02,1.05,0,2.16],[2.86,1.53,.91,2.04]]),
+  const facades = [
+    facade(rear,m,0,-d/2,Math.PI,w,[[-3.26,1.55,.82,1.88],[2.45,1.82,.85,1.94]]),
+    facade(rear,m,-w/2,0,-Math.PI/2,d,[[-.38,1.76,.95,2.07]]),
+    facade(whole,m,w/2,0,Math.PI/2,d,[[1.47,1.59,.83,1.99]]),
+    facade(whole,m,0,d/2,0,w,[[-2.81,1.92,.85,2.03],[.02,1.05,0,2.16],[2.86,1.53,.91,2.04]]),
   ];
   gable(rear,m,-w/2); gable(whole,m,w/2);
-  roof(whole,m,0,w+.67,true);
+  const roofOutside=roof(whole,m,0,w+.67,true);
+  const roofCut=roof(cut,m,-w/2+.23,.99);
   for (const x of [-w/2+.20,w/2-.20]) {
     for (const sign of [-1,1]) {
       round(whole,m.frame,x,1.14,sign*(d/2+.187),.038,2.54);
       for (const y of [.35,1.19,2.04]) round(whole,m.seal,x,y,sign*(d/2+.187),.047,.034);
     }
   }
-  const front = cutEdge(cut,m,0,d/2,0,w+.32);
-  const side = cutEdge(cut,m,w/2,0,Math.PI/2,d-.34);
+  const front=cutEdge(cut,m,0,d/2,0,w+.32);
+  const side=cutEdge(cut,m,w/2,0,Math.PI/2,d-.34);
   skin(plot,m.floor,0,-.068,0,w+.05,.136,d+.05,1.70);
   const base = group(plot);
   const coreY = -.456, coreHeight = .197, insulationHeight = .109;
   skin(base,m.stone,0,-.246,0,w+.31,.225,d+.31,1.5);
   const floorCore = box(base,m.floorCore,0,coreY,0,w+.31,coreHeight,d+.31);
-  const floorInsulation = box(base,m.insulation,0,coreY+(coreHeight-insulationHeight)/2,0,w+.31,insulationHeight,d+.31);
+  const floorInsulation = box(cut,m.insulation,0,coreY+(coreHeight-insulationHeight)/2,0,w+.31,insulationHeight,d+.31);
   box(base,m.section,0,-.607,0,w+.43,.12,d+.43);
   furnish(cut,m,models);
 
-  function setView(view) {
-    cut.visible = view === 'cut';
-    whole.visible = !cut.visible;
+  function showFloor() {
+    const liningHeight=cut.visible && floorInsulation.visible ? insulationHeight : 0;
+    floorCore.position.y=coreY-liningHeight/2;
+    floorCore.scale.y=coreHeight-liningHeight;
   }
-  function update({ roof, walls, floor, win, shade }) {
-    const colour = (state, baseColour) => state === 'lower' ? OCHRE : state === 'higher' ? BRICK : baseColour;
-    front.lining.visible = side.lining.visible = walls === 'lower';
-    m.roof.color.setHex(colour(roof,0x996854));
-    m.wallCore.color.setHex(walls === 'higher' ? BRICK : 0xb48268);
-    floorInsulation.visible = floor === 'lower';
-    const liningHeight = floorInsulation.visible ? insulationHeight : 0;
-    floorCore.position.y = coreY - liningHeight/2;
-    floorCore.scale.y = coreHeight - liningHeight;
-    m.floorCore.color.setHex(floor === 'higher' ? BRICK : 0xa09583);
-    m.glass.color.setHex(win === 'higher' ? 0xb9978c : 0x94b7c4);
-    for (const { trim, pane, blind, height } of windows) {
-      pane.visible = win === 'lower';
-      for (const member of trim) member.material = pane.visible ? m.upgradedFrame : m.frame;
-      blind.visible = shade < .995;
-      blind.scale.y = (height+.11)*(1-shade);
-    }
+  function setView(view) {
+    cut.visible=view==='cut';
+    whole.visible=!cut.visible;
+    showFloor();
+  }
+  function update(appearance) {
+    const {roof,walls,floor}=appearance;
+    for (const facade of facades) facade(appearance);
+    roofOutside(roof);
+    roofCut(roof);
+    front.visible=side.visible=walls;
+    floorInsulation.visible=floor;
+    showFloor();
   }
   return { plot, setView, update };
 }

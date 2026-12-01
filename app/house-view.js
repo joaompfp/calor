@@ -1,15 +1,14 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { GLTFLoader } from './vendor/three-0.183.2/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/meshoptimizer-1.2.0/decoder.js';
-import { buildApartment } from './apartment-building.js?v=f1f842838b';
-import { planFor, planName } from './apartment-plan.js?v=f1f842838b';
-import { buildHouse, flowAnchor, HOUSE } from './house-shell.js?v=f1f842838b';
-import { buildEquipment } from './house-objects.js?v=f1f842838b';
-import { makeMarkers, makeStage } from './house-render.js?v=f1f842838b';
-import { makeFlux } from './house-flux.js?v=f1f842838b';
-import { envelopeMaterials } from './house-envelope.js?v=f1f842838b';
-import { makeMaterials } from './house-materials.js?v=f1f842838b';
-import { buildSite } from './house-site.js?v=f1f842838b';
+import { buildApartment } from './apartment-building.js?v=ad861ca528';
+import { planFor, planName } from './apartment-plan.js?v=ad861ca528';
+import { buildHouse, flowAnchor, HOUSE } from './house-shell.js?v=ad861ca528';
+import { buildEquipment } from './house-objects.js?v=ad861ca528';
+import { makeMarkers, makeStage } from './house-render.js?v=ad861ca528';
+import { makeFlux } from './house-flux.js?v=ad861ca528';
+import { makeMaterials } from './house-materials.js?v=ad861ca528';
+import { buildSite } from './house-site.js?v=ad861ca528';
 
 const CAMERAS = {
   house: { whole:[.51,.24],cut:[.51,.62] },
@@ -123,7 +122,7 @@ export function mountHouse(figure) {
   }
   function update(data) {
     if (lost) return;
-    const {result:nextResult,system,state}=data;
+    const {result:nextResult,system,state,appearance}=data;
     result=nextResult;
     const plan=state.dwelling==='flat'?planFor(state.plan):null;
     const nextKey=plan ? plan.id : 'house';
@@ -162,7 +161,7 @@ export function mountHouse(figure) {
       requestPaint();
       systemId=system.id;
     }
-    const appearance=envelopeMaterials(state), appearanceKey=Object.values(appearance).join('/');
+    const appearanceKey=Object.values(appearance).join('/');
     if (appearanceKey!==materialKey) {
       house.update(appearance);
       stage.invalidate();

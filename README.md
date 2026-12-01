@@ -4,7 +4,7 @@ Calculadora de conforto térmico em Portugal: quanto custa manter uma casa a uma
 
 No ar em https://joao.date/calor/ (método em /calor/metodo/, investimento em /calor/investimento/).
 
-A cena 3D abre no corte de um apartamento T3. Em "Escolher planta", o seletor tem oito opções: T0, T1, dois T2 (passante e de esquina), T3, T4, T5 e moradia isolada. Cada planta tem as suas divisões, portas e vãos; mudar a planta muda a área útil, os vãos e a ocupação de partida, e com eles todas as contas. As vistas são apenas Exterior e Interior, com toggle para os fluxos da envolvente. Um corte 2D (planta desenhada em SVG) substitui o 3D quando WebGL2 não está disponível; a moradia tem corte 2D próprio.
+A cena 3D abre no corte de um apartamento T3. Em "Escolher planta", o seletor tem oito opções: T0, T1, dois T2 (passante e de esquina), T3, T4, T5 e moradia isolada. Cada planta tem as suas divisões, portas e vãos; mudar a planta muda a área útil, os vãos e a ocupação de partida, e com eles todas as contas. As vistas são Exterior e Interior, com opção para mostrar os fluxos de calor. Em Isolamento, a maquete mostra os caixilhos de vidro duplo e o revestimento isolante das fachadas. Na moradia, o corte deixa também ver o isolamento sob as telhas e no pavimento. As espessuras são ilustrativas. Um corte 2D (planta desenhada em SVG) substitui o 3D quando WebGL2 não está disponível; a moradia tem corte 2D próprio.
 
 ## O que a página responde
 
@@ -31,7 +31,7 @@ Para abrir a app local, servir `app/` no caminho `/calor/`:
 site=$(mktemp -d) && ln -s "$PWD/app" "$site/calor" && python3 -m http.server --bind 127.0.0.1 --directory "$site" 8791
 ```
 
-A calculadora abre em http://127.0.0.1:8791/calor/. Os testes `python3 tools/check_house.py` e `python3 tools/check_app.py` usam um servidor temporário próprio. Requer Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
+A calculadora abre em http://127.0.0.1:8791/calor/. Os testes `python3 tools/check_house.py`, `python3 tools/check_retrofit.py` e `python3 tools/check_app.py` usam um servidor temporário próprio. Requer Playwright para Python e Chromium (`python3 -m playwright install chromium` ou `CHROME=/caminho/para/chromium`). `CALOR_URL` permite testar uma instalação externa e `CHK_OUT` grava imagens numa pasta indicada.
 
 A cena é servida pelo próprio site, com Three.js 0.183.2 e meshoptimizer 1.2.0 (MIT). Os materiais, o céu HDR e os modelos CC0 estão em [`app/media/casa/`](app/media/casa/README.md), com os créditos dos autores.
 
@@ -70,9 +70,10 @@ app/house-materials.js texturas e materiais a partir das digitalizações CC0
 app/house-site.js     terreno, pátio e árvores
 app/settings-panel.js caixa flutuante, separadores e foco
 app/house-flux.js     setas e legenda dos fluxos
-app/house-envelope.js comparação do isolamento e legenda das camadas
+app/house-envelope.js estado visual e descrição das obras na envolvente
+app/house-fabric.js   pormenores de caixilharia e de revestimento isolante
 app/house-shell.js    corte, exterior e camadas da envolvente
-app/house-objects.js  aparelhos instalados e em pormenor
+app/house-objects.js  aparelhos instalados na maquete
 app/house-mesh.js     primitivas de geometria e materiais
 tools/check_house.py  teste de navegador: 3D, 2D, navegação e layout
 publish.sh            build e publicação

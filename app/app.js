@@ -1,9 +1,10 @@
-import { mountSettings } from './settings-panel.js?v=f1f842838b';
-import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey } from './model.js?v=f1f842838b';
-import { planDefaults, planFor, planName } from './apartment-plan.js?v=f1f842838b';
-import { drawPlan, mountPlanPicker } from './plan-picker.js?v=f1f842838b';
-import { EL, FLAT_EL } from './house-geo.js?v=f1f842838b';
-import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=f1f842838b';
+import { mountSettings } from './settings-panel.js?v=ad861ca528';
+import { DEFAULTS, LIT, ISO, COOL, PRESETS, TYPES, compute, presetKey } from './model.js?v=ad861ca528';
+import { planDefaults, planFor, planName } from './apartment-plan.js?v=ad861ca528';
+import { drawPlan, mountPlanPicker } from './plan-picker.js?v=ad861ca528';
+import { EL, FLAT_EL } from './house-geo.js?v=ad861ca528';
+import { envelopeAppearance, envelopeCaption } from './house-envelope.js?v=ad861ca528';
+import { $, clamp, fmt, autoDec, word, parseState, queryFor, carryLinks, limitPrice, DEVICE_NAMES } from './shared.js?v=ad861ca528';
 
 /* ---------- estado ---------- */
 const parsed = parseState();
@@ -679,7 +680,7 @@ function drawLadder(r, c) {
     const el = document.createElement('div');
     el.className = `lrow ${x.cls}`;
     el.innerHTML = `<span class="lk"><b>${x.k}</b>${x.s}</span>
-      <span class="lbar"><i style="width:${(100 * x.e) / Math.max(hi.eSeason, 1)}%"></i></span>
+      <span class="lbar"><i style="width:${(100 * x.e) / maxEnergy}%"></i></span>
       <span class="lv">${fmt(x.e / 1000, 1)} MWh</span>
       <span class="lp">${fmt(pct(x.e), 0)}%</span>
       <span class="lc">${fmt(x.eur, 0)} €</span>`;
@@ -696,6 +697,7 @@ function drawLadder(r, c) {
     { k: `Casa toda a ${fmt(LIT.tempBedroom, 1)}\u00A0°C`, s: 'temperatura média medida nos quartos', e: lo.eSeason, eur: loEur, cls: '' },
     { k: 'Consumo real medido', s: '1 430 kWh por ano, energia final', e: real, eur: realEur, cls: 'is-real' },
   ];
+  const maxEnergy = Math.max(1, ...rows.map(x => x.e));
 
   const head = document.createElement('div');
   head.className = 'lhead';
@@ -884,7 +886,6 @@ function render() {
   $('#dwellingHint').textContent = flat
     ? `Piso intermédio · ${sides} ${sides===1?'fachada exterior':'fachadas exteriores'}`
     : 'Quatro fachadas, telhado e pavimento sobre o solo';
-  $('#envBoundary').hidden = !flat;
   $('[data-preset=meio]').textContent = flat ? 'Vidro duplo' : 'Telhado e vidros';
   $('#stageArea').textContent = `${fmt(state.area, 0)} m²`;
   $('#sceneOut').textContent = `${oTxt} °C`;
@@ -1015,13 +1016,16 @@ function syncURL() {
 let preview;
 let previewData;
 function updatePreview(result, system) {
-  previewData = { state: { ...state }, result, system };
+  const appearance = envelopeAppearance(state);
+  const note = $('#envelopeCaption'), caption = envelopeCaption(appearance);
+  if (note.textContent !== caption) note.textContent = caption;
+  previewData = { state: { ...state }, result, system, appearance };
   preview?.update(previewData);
 }
 
 render();
 // O cálculo e o corte 2D funcionam mesmo que WebGL2 ou o módulo 3D falhem.
-import('./house-view.js?v=f1f842838b').then(({ mountHouse }) => {
+import('./house-view.js?v=ad861ca528').then(({ mountHouse }) => {
   preview = mountHouse($('#houseFigure'));
   preview?.update(previewData);
 }).catch((error) => console.info('Vista 2D disponível:', error.message));

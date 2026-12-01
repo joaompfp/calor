@@ -152,6 +152,10 @@
   .adjust { bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 46px; gap: 6px; padding-inline: 10px; font-size: 14px; }
   .adjust svg { width: 18px; height: 18px; }
   .lab .lab-panel { max-height: min(calc(100dvh - 160px), 56dvh, 560px); min-height: min(58dvh, 460px); inset: auto 12px calc(65px + env(safe-area-inset-bottom)); width: auto; }
+  .lab .lab-panel:has(#pane-env:not([hidden])) { min-height: 0; }
+  .lab .dock #pane-env .presets { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .lab .dock #pane-env .presets button { padding-inline: 3px; text-align: center; font-size: clamp(12px,3.35vw,14px); white-space: normal; }
+  #envelopeCaption { min-height: 2lh; }
   .model-tools { left: 50%; bottom: calc(145px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); gap: 3px; padding: 3px; }
   .model-tools button { min-height: 41px; padding-inline: 7px; font-size: 12px; }
   #modelRotate { padding-inline: 5px; }

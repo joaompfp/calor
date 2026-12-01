@@ -1,24 +1,32 @@
-import { box, group, mat, skin, surface } from './house-mesh.js?v=f1f842838b';
-import { facadePoint, faceLength, sideFrame, STAIR, STOREY } from './apartment-plan.js?v=f1f842838b';
-import { appliancePositions, furnishApartment } from './apartment-interior.js?v=f1f842838b';
+import { box, group, mat, skin, surface } from './house-mesh.js?v=ad861ca528';
+import { facadePoint, faceLength, sideFrame, STAIR, STOREY } from './apartment-plan.js?v=ad861ca528';
+import { appliancePositions, furnishApartment } from './apartment-interior.js?v=ad861ca528';
+import { cladWall, COAT, windowFrames } from './house-fabric.js?v=ad861ca528';
 
 const stair=STAIR, storey=STOREY, STREET=-storey-.06;
 
-function facadeWindow(wall,m,x,width,bottom,top) {
-  const y=(bottom+top)/2,tall=top-bottom;
-  const sill=bottom>.1?m.stone:m.steel;
-  skin(wall,sill,x,bottom-.036,.039,width+.13,.067,.38,1.4);
-  const details=[];
-  for (const u of [x-width/2+.035,x,x+width/2-.035]) details.push(box(wall,m.steel,u,y,.026,.062,tall,.155));
-  for (const yy of [bottom+.035,top-.035]) details.push(box(wall,m.steel,x,yy,.026,width,.063,.155));
-  box(wall,m.glass,x,y,.021,width-.11,tall-.093,.017).castShadow=false;
-  const second=box(wall,m.outerPane,x,y,.067,width-.11,tall-.093,.012);
-  second.castShadow=false;
-  box(wall,m.stone,x,top+.048,.134,width+.135,.098,.066);
-  const blind=group(wall,x,top-.076,.130);
-  box(blind,m.roller,0,-.5,0,width-.12,1,.035);
-  for (let i=1;i<15;i++) box(blind,m.slats,0,-i/15,.021,width-.13,.009,.012);
-  return {details,second,blind,tall};
+function facadeWindow(wall,m,x,width,bottom,top,cut) {
+  const sill=skin(wall,bottom>.16?m.stone:m.steel,x,bottom-.036,.039,width+.13,.067,.38,1.4);
+  const glazing=windowFrames(wall,m,x,width,bottom,top,{original:m.steel,cut});
+  const blind=cut?null:group(wall,x,top-.076,.13);
+  let slats;
+  if (blind) {
+    box(blind,m.stone,0,.124,.004,width+.135,.098,.066);
+    slats=group(blind);
+    box(slats,m.roller,0,-.5,0,width-.12,1,.035);
+    for (let i=1;i<15;i++) box(slats,m.slats,0,-i/15,.021,width-.13,.009,.012);
+  }
+  return (improved,coat,shade) => {
+    glazing(improved);
+    const extension=coat?COAT:0;
+    sill.position.z=.039+extension/2;
+    sill.scale.z=1+extension/.38;
+    if (slats) {
+      blind.position.z=.13+extension;
+      slats.scale.y=(top-bottom-.12)*(1-shade);
+      slats.visible=shade<.995;
+    }
+  };
 }
 
 export function buildApartment(scene,common,models,plan,h) {
@@ -26,33 +34,38 @@ export function buildApartment(scene,common,models,plan,h) {
   const X=w/2, Z=d/2, stairX=-X-stair/2;
   const devices=appliancePositions(plan,h);
 
-  // Real openings in the wall. The cut keeps the lower edge of the front facade.
-  function facade(to,m,side,height=h,coat=false) {
+  function facade(to,m,side,height=h) {
     const {x,z,yaw,sign}=sideFrame(side,w,d), half=faceLength(side,w,d)/2;
-    const wall=group(to,x,0,z), exposed=plan.faces.includes(side);
+    const wall=group(to,x,0,z), exposed=plan.faces.includes(side), cut=height<h;
     const openings=(plan.windows[side] ?? []).map(([u,...v])=>[sign*(u-half),...v]).sort(([a],[b])=>a-b);
     wall.rotation.y=yaw;
-    function solid(a,b,bottom,top,limit=height) {
-      top=Math.min(top,limit);
+    function insulation(a,b,bottom,top,section=false) {
+      const corner=plan.faces.includes('right');
+      const start=corner && side==='right' && a===-half ? a-.15 : a;
+      const end=corner && side==='front' && b===half ? b+.15+COAT : b;
+      jackets.push(cladWall(wall,m,start,end,bottom,top,{expose:section}));
+    }
+    function solid(a,b,bottom,top) {
+      top=Math.min(top,height);
       if (b-a<.01 || top<=bottom) return;
       skin(wall,exposed?m.plaster:m.concrete,(a+b)/2,(bottom+top)/2,0,b-a,top-bottom,.30,2.4);
-      if (exposed && coat) {
-        jackets.push(skin(wall,m.jacket,(a+b)/2,(bottom+top)/2,.173,b-a,top-bottom,.057,2.4));
-      }
+      if (!exposed) return;
+      const section=cut && top===height;
+      if (section) skin(wall,m.brick,(a+b)/2,top+.002,0,b-a,.009,.27,1.3);
+      insulation(a,b,bottom,top,section);
     }
+    if (exposed) insulation(-half,half,Math.min(h-storey,-.23),0);
     const windows=[];
     let edge=-half;
     for (const [x,width,bottom,top] of openings) {
       const a=x-width/2,b=x+width/2;
       solid(edge,a,0,h);
-      solid(a,b,0,bottom,height<h && bottom>.1 ? bottom : height);
+      solid(a,b,0,bottom);
       solid(a,b,top,h);
       edge=b;
-      if (height<h) {
-        box(wall,m.steel,x,height+.028,.036,width,.035,.15);
-        continue;
-      }
-      windows.push(facadeWindow(wall,m,x,width,bottom,top));
+      // A low cut through the balcony door keeps the glazing visible even on
+      // a single-aspect plan, without hiding the rooms behind the front wall.
+      if (height-bottom>.30) windows.push(facadeWindow(wall,m,x,width,bottom,Math.min(top,height),cut));
     }
     solid(edge,half,0,h);
     return windows;
@@ -95,11 +108,11 @@ export function buildApartment(scene,common,models,plan,h) {
     box(block,m.steel,stair-.06,.44,doorZ-.54,.051,.88,1.95);
   }
 
-  function closedStorey(to,m,y,ground,selected=false) {
+  function closedStorey(to,m,y,ground) {
     const level=group(to,0,y,0);
     slab(level,m,0);
     const windows=['front','back','right']
-      .flatMap(side=>facade(level,m,side,h,selected));
+      .flatMap(side=>facade(level,m,side));
     if (!ground) balcony(level,m);
     for (const z of [-Z,Z]) {
       skin(level,m.terracotta,stairX,h/2,z,stair+.14,h,.27,1.5);
@@ -135,12 +148,12 @@ export function buildApartment(scene,common,models,plan,h) {
   const m={...common,glass:common.glass.clone(),steel:mat(0x514e42,{metalness:.36,roughness:.37}), roller:mat(0xa59c84),
     concrete:mat(0xb9af9c,{normalMap:common.plaster.normalMap,roughness:.95}),
     terracotta:mat(0xbe937c,{map:common.plaster.map,normalMap:common.plaster.normalMap,roughness:.90}),
-    marking:mat(0xaaa491),jacket:mat(0xcdb589,{map:common.plaster.map,normalMap:common.plaster.normalMap,roughness:.88})};
+    marking:mat(0xaaa491)};
   const plot=group(scene), outside=group(plot), interior=group(plot);
   const context=group(plot), site=street(scene,m), jackets=[];
-  closedStorey(context,m,-storey,true);
-  const exteriorWindows=closedStorey(outside,m,0,false,true);
-  closedStorey(outside,m,storey,false);
+  const groundWindows=closedStorey(context,m,-storey,true);
+  const exteriorWindows=closedStorey(outside,m,0,false);
+  const upperWindows=closedStorey(outside,m,storey,false);
   slab(outside,m,storey*2);
   skin(outside,m.paving,-stair/2,storey*2+.05,0,w+stair+.34,.17,d+.33,2.8);
   for (const z of [-Z,Z]) box(outside,m.concrete,-stair/2,storey*2+.24,z,w+stair+.34,.48,.29);
@@ -149,9 +162,9 @@ export function buildApartment(scene,common,models,plan,h) {
   box(outside,m.concrete,0,storey*2+.87,-2.25,1.45,.098,1.01);
 
   slab(interior,m,0);
-  const windows=[...facade(interior,m,'front',.31,true),
-    ...facade(interior,m,'back',plan.windows.back?h:.93,true),
-    ...facade(interior,m,'right',plan.faces.includes('right')?h:.31,true),
+  const windows=[...facade(interior,m,'front',.63),
+    ...facade(interior,m,'back',plan.windows.back?h:.93),
+    ...facade(interior,m,'right',plan.faces.includes('right')?h:.31),
     ...facade(interior,m,'left',.31)];
   balcony(interior,m);
   // The cut tears down shared walls; wall units on them keep a pilaster.
@@ -178,13 +191,10 @@ export function buildApartment(scene,common,models,plan,h) {
     interior.visible=!outside.visible;
   }
   function update({walls,win,shade}) {
-    for (const edge of jackets) edge.visible=walls==='lower';
-    for (const {details,second,blind,tall} of [...windows,...exteriorWindows]) {
-      second.visible=win==='lower';
-      for (const item of details) item.material=second.visible?m.upgradedFrame:m.steel;
-      blind.scale.y=(tall-.12)*(1-shade);
-      blind.visible=shade<.995;
-    }
+    for (const edge of jackets) edge.visible=walls;
+    for (const setWindow of [...windows,...exteriorWindows]) setWindow(win,walls,shade);
+    // The frontage is continuous; the selected windows are only on our floor.
+    for (const setWindow of [...groundWindows,...upperWindows]) setWindow(false,walls,.74);
   }
   function flow(key,view) {
     const primary=plan.windows.right?'right':'front';

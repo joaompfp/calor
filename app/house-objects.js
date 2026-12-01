@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/three-0.183.2/RoundedBoxGeometry.js';
-import { box, group, mat, mesh, round } from './house-mesh.js?v=f1f842838b';
+import { box, group, mat, mesh, round } from './house-mesh.js?v=ad861ca528';
 
 function finishes() {
   return {

@@ -1,6 +1,6 @@
 import * as T from './vendor/three-0.183.2/three.module.min.js';
-import { group, mat, mesh, skin } from './house-mesh.js?v=f1f842838b';
-import { media } from './house-materials.js?v=f1f842838b';
+import { group, mat, mesh, skin } from './house-mesh.js?v=ad861ca528';
+import { media } from './house-materials.js?v=ad861ca528';
 
 function randomSource() {
   let seed = 21741;
