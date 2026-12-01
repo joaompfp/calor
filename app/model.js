@@ -171,11 +171,14 @@ function dayEnergy(s, qGross, gains, hours) {
   return [Math.max(0, e), tAvg, tMin];
 }
 
-export function compute(s) {
-  // O modo sai do sinal da diferenca: com a rua mais quente que a casa,
-  // o problema inverte-se e o que ha a fazer e tirar calor.
-  if (s.tIn - s.tOut < -0.05) return computeCool(s);
-  return computeHeat(s);
+// Geometry supplies opaque wall, glazing, roof and ground areas (m²) and V (m³).
+// By default, use the catalogue and infer the mode as on the main calculator.
+// A measured plan provides its envelope and can select a season explicitly.
+export function compute(s, {
+  geometry = dwellingGeometry(s),
+  mode = s.tIn - s.tOut < -0.05 ? 'cool' : 'heat',
+} = {}) {
+  return mode === 'cool' ? computeCool(s, geometry) : computeHeat(s, geometry);
 }
 
 // A geometria e a mesma nas duas estacoes. No apartamento, as empenas
@@ -199,8 +202,7 @@ export function dwellingGeometry(s) {
     roofArea: exposedSlab, groundArea: exposedSlab, V: s.area * s.height };
 }
 
-function computeHeat(s) {
-  const geom = dwellingGeometry(s);
+function computeHeat(s, geom) {
   const { winArea, wallArea, roofArea, groundArea, V } = geom;
   const area = s.area;
 
@@ -306,8 +308,7 @@ function computeHeat(s) {
 // da casa durante o Verao. O sol entra por dois caminhos: os vaos, que deixam
 // passar 85% da radiacao, e o telhado, que a 50 C efectivos deixa de ser uma
 // parede e passa a ser uma fonte.
-function computeCool(s) {
-  const geom = dwellingGeometry(s);
+function computeCool(s, geom) {
   const { winArea, wallArea, roofArea, groundArea, V } = geom;
   const area = s.area;
 

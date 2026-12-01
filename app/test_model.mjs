@@ -82,3 +82,19 @@ const hot = compute({ ...DEFAULTS, tIn: 26, tOut: 35 });
 for (const [k, v] of Object.entries(exp.cool.hot)) {
   near(hot.losses[k], v, 0.6, `verao 35 C ${k} W`);
 }
+
+// A plan may supply a measured envelope independently of the catalogue.
+assert.deepEqual(compute(DEFAULTS, { geometry: r.geom, mode: 'heat' }), r);
+const measured = { ...r.geom, wallArea: r.geom.wallArea + 10, roofArea: r.geom.footprint };
+const measuredWinter = compute(DEFAULTS, { geometry: measured, mode: 'heat' });
+const dT = DEFAULTS.tIn - DEFAULTS.tOut;
+near(measuredWinter.qNet - r.qNet,
+  (10 * DEFAULTS.uWall + measured.roofArea * DEFAULTS.uRoof) * dT * (1 + DEFAULTS.tbShare),
+  0.001, 'planta medida: paredes e cobertura, W');
+// Solar gains can require cooling even when the outside air is cooler.
+const mild = { ...DEFAULTS, tIn: 26, tOut: 25 };
+assert.equal(compute(mild).mode, 'heat');
+const measuredSummer = compute(mild, { geometry: measured, mode: 'cool' });
+assert.equal(measuredSummer.mode, 'cool');
+assert.ok(measuredSummer.qNet > 0);
+assert.ok(measuredSummer.solRoof > 0);
